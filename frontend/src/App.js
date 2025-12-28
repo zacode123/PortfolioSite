@@ -1025,8 +1025,8 @@ function App() {
   };
   
   return (
-    <div className={`min-h-screen ${isDark ? 'bg-dark-bg text-white' : 'bg-gray-50 text-gray-900'} transition-colors duration-300`}>
-      <ParticleBackground />
+    <div className={`min-h-screen transition-colors duration-300 ${isDark ? '' : 'light'}`} style={{ backgroundColor: isDark ? '#0a0a0f' : '#f8fafc' }}>
+      {isDark && <ParticleBackground />}
       <Navigation isDark={isDark} toggleTheme={toggleTheme} activeSection={activeSection} />
       
       <main>
