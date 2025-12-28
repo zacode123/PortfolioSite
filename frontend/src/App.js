@@ -58,17 +58,27 @@ const Icon3D = ({ icon: IconComponent, color = 'cyan', size = 'md' }) => {
 
 // Particle Background Component
 const ParticleBackground = () => {
+  const particles = React.useMemo(() => {
+    return [...Array(50)].map((_, i) => ({
+      id: i,
+      left: (i * 2.1 + 3.7) % 100,
+      top: (i * 1.7 + 2.3) % 100,
+      duration: 5 + (i % 10),
+      delay: (i * 0.1) % 5
+    }));
+  }, []);
+
   return (
     <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
-      {[...Array(50)].map((_, i) => (
+      {particles.map((particle) => (
         <div
-          key={i}
+          key={particle.id}
           className="absolute w-1 h-1 bg-cyan-500 rounded-full opacity-20"
           style={{
-            left: `${Math.random() * 100}%`,
-            top: `${Math.random() * 100}%`,
-            animation: `float ${5 + Math.random() * 10}s ease-in-out infinite`,
-            animationDelay: `${Math.random() * 5}s`
+            left: `${particle.left}%`,
+            top: `${particle.top}%`,
+            animation: `float ${particle.duration}s ease-in-out infinite`,
+            animationDelay: `${particle.delay}s`
           }}
         />
       ))}
