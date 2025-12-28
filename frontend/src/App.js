@@ -334,7 +334,7 @@ const AboutSection = () => {
               <div>
                 <h3 className="text-xl font-semibold text-white mb-2">Who I Am</h3>
                 <p className="text-gray-400 leading-relaxed">
-                  Hi, I'm <span className="text-cyan-400 font-semibold">Zahid Arman Ahmed</span>, known online as <span className="text-violet-400 font-mono">@zacode123</span>. I'm an embedded systems and IoT developer passionate about connecting the physical and digital worlds through smart firmware and AI.
+                  Hi, I{"'"}m <span className="text-cyan-400 font-semibold">Zahid Arman Ahmed</span>, known online as <span className="text-violet-400 font-mono">@zacode123</span>. I{"'"}m an embedded systems and IoT developer passionate about connecting the physical and digital worlds through smart firmware and AI.
                 </p>
               </div>
             </div>
