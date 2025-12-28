@@ -250,9 +250,9 @@ const HeroSection = () => {
             transition={{ delay: 0.7 }}
             className="text-lg sm:text-xl text-gray-300 max-w-3xl mx-auto mb-12"
           >
-            <span className="text-cyan-400">"</span>
+            <span className="text-cyan-400">{'"'}</span>
             Embedded Innovator bridging AI and IoT — from microcontrollers to the cloud.
-            <span className="text-violet-400">"</span>
+            <span className="text-violet-400">{'"'}</span>
           </motion.p>
           
           <motion.div
