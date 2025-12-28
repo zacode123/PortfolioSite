@@ -176,6 +176,43 @@ body {
     linear-gradient(90deg, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
 }
 
+.light .bg-dark-bg {
+  background-color: #f8fafc;
+}
+
+.light .bg-dark-card {
+  background-color: #ffffff;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+.light .border-dark-border {
+  border-color: #e2e8f0;
+}
+
+.light .text-white {
+  color: #1e293b;
+}
+
+.light .text-gray-300,
+.light .text-gray-400,
+.light .text-gray-500 {
+  color: #64748b;
+}
+
+.light .neon-border {
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+.light .neon-border:hover {
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+}
+
+.light .tech-tag {
+  background: linear-gradient(135deg, rgba(6, 182, 212, 0.1), rgba(139, 92, 246, 0.1));
+  border: 1px solid rgba(6, 182, 212, 0.3);
+  color: #0369a1;
+}
+
 /* Touch feedback */
 .touch-feedback {
   position: relative;
