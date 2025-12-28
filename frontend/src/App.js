@@ -354,7 +354,7 @@ const AboutSection = () => {
               <div>
                 <h3 className="text-xl font-semibold text-white mb-2">What Drives Me</h3>
                 <p className="text-gray-400 leading-relaxed">
-                  I'm driven by curiosity, creativity, and hands-on engineering — crafting solutions that merge embedded intelligence, connectivity, and security.
+                  I{"'"}m driven by curiosity, creativity, and hands-on engineering — crafting solutions that merge embedded intelligence, connectivity, and security.
                 </p>
               </div>
             </div>
