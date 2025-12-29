@@ -1,11 +1,11 @@
 {
   "version": 2,
   "builds": [
-    { "src": "frontend/package.json", "use": "@vercel/static-build", "config": { "distDir": "build" } },
-    { "src": "backend/*.py", "use": "@vercel/python" }
+    { "src": "package.json", "use": "@vercel/static-build" },
+    { "src": "server.py", "use": "@vercel/python" }
   ],
   "routes": [
-    { "src": "/api/(.*)", "dest": "backend/server.py?__path=$1" },
-    { "src": "/(.*)", "dest": "frontend/build/index.html" }
+    { "src": "/api/(.*)", "dest": "server.py?__path=$1" },
+    { "src": "/(.*)", "dest": "build/index.html" }
   ]
 }
