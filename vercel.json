@@ -1,7 +1,7 @@
 {
   "builds": [
     { "src": "backend/server.py", "use": "@vercel/python" },
-    { "src": "frontend/package.json", "use": "@vercel/static-build", "config": { "distDir": "dist" } }
+    { "src": "frontend/package.json", "use": "@vercel/static-build" }
   ],
   "routes": [
     { "src": "/api/(.*)", "dest": "backend/server.py" },
