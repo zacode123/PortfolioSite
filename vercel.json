@@ -1,8 +1,13 @@
 {
   "version": 2,
+  "functions": {
+    "backend/*.py": {
+      "runtime": "python3.12"
+    }
+  },
   "builds": [
-    { "src": "backend/server.py", "use": "@vercel/python" },
-    { "src": "frontend/package.json", "use": "@vercel/static-build" }
+    { "src": "frontend/package.json", "use": "@vercel/static-build", "config": { "distDir": "build" } },
+    { "src": "backend/*.py", "use": "@vercel/python" }
   ],
   "routes": [
     { "src": "/api/(.*)", "dest": "backend/server.py" },
