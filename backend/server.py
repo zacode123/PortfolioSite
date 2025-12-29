@@ -42,12 +42,12 @@ if GITHUB_TOKEN:
     GITHUB_HEADERS["Authorization"] = f"token {GITHUB_TOKEN}"
 
 # Health check
-@app.get("/api/health")
+@app.get("/health")
 async def health_check():
     return {"status": "healthy", "timestamp": datetime.utcnow().isoformat()}
 
 # GitHub stats
-@app.get("/api/github/stats")
+@app.get("/github/stats")
 async def get_github_stats():
     try:
         user_response = await client.get(
@@ -80,7 +80,7 @@ async def get_github_stats():
         return {"followers": 0, "public_repos": 0, "total_stars": 0, "total_forks": 0}
 
 # Specific repo stats
-@app.get("/api/github/repos/{repo_name}")
+@app.get("/github/repos/{repo_name}")
 async def get_repo_stats(repo_name: str):
     try:
         response = await client.get(
@@ -102,7 +102,7 @@ async def get_repo_stats(repo_name: str):
         return {"stars": 0, "forks": 0, "watchers": 0}
 
 # Contact form
-@app.post("/api/contact")
+@app.post("/contact")
 async def submit_contact(data: dict):
     try:
         contact_id = str(uuid.uuid4())
