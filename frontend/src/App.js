@@ -6,7 +6,7 @@ import {
   Zap, Globe, Lock, Sparkles, ArrowRight, Menu, X, Heart
 } from 'lucide-react';
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || '';
+const BACKEND_URL = '/api';
 
 // Animated Counter Component
 const AnimatedCounter = ({ end, duration = 2000 }) => {
