@@ -1,11 +1,12 @@
 {
   "version": 2,
+  "python": { "version": "3.12" },
   "builds": [
     { "src": "frontend/package.json", "use": "@vercel/static-build", "config": { "distDir": "build" } },
     { "src": "backend/*.py", "use": "@vercel/python" }
   ],
   "routes": [
-    { "src": "/api/(.*)", "dest": "backend/server.py" },
+    { "src": "/api/(.*)", "dest": "backend/server.py?__path=$1" },
     { "src": "/(.*)", "dest": "frontend/build/index.html" }
   ]
 }
