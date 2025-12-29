@@ -6,8 +6,6 @@ import {
   Zap, Globe, Lock, Sparkles, ArrowRight, Menu, X, Heart
 } from 'lucide-react';
 
-const BACKEND_URL = '/api';
-
 // Animated Counter Component
 const AnimatedCounter = ({ end, duration = 2000 }) => {
   const [count, setCount] = useState(0);
@@ -545,7 +543,7 @@ const ProjectsSection = () => {
       const stats = {};
       for (const project of projects) {
         try {
-          const response = await fetch(`${BACKEND_URL}/api/github/repos/${project.repoName}`);
+          const response = await fetch(`/api/github/repos/${project.repoName}`);
           if (response.ok) {
             stats[project.repoName] = await response.json();
           }
@@ -662,7 +660,7 @@ const ContributeSection = () => {
   useEffect(() => {
     const fetchStats = async () => {
       try {
-        const response = await fetch(`${BACKEND_URL}/api/github/stats`);
+        const response = await fetch('/api/github/stats');
         if (response.ok) {
           const data = await response.json();
           setGithubStats(data);
@@ -773,7 +771,7 @@ const ContactSection = () => {
     setIsSubmitting(true);
     
     try {
-      const response = await fetch(`${BACKEND_URL}/api/contact`, {
+      const response = await fetch('api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData)
