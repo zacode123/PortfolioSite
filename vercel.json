@@ -5,7 +5,7 @@
     { "src": "server.py", "use": "@vercel/python" }
   ],
   "routes": [
-    { "src": "/api/(.*)", "dest": "server.py?__path=$1" },
+    { "src": "/api/(.*)", "dest": "server.py" },
     { "src": "/(.*)", "dest": "build/index.html" }
   ]
 }
