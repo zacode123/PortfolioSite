@@ -5,7 +5,7 @@
   "outputDirectory": "build",
   
   "routes": [
-    { "src": "/api/(.*)", "dest": "/server.py" },
+    { "src": "/api/(.*)", "dest": "/api/server.py" },
     { "handle": "filesystem" },
     { "src": "/(.*)", "dest": "/index.html" }
   ]
