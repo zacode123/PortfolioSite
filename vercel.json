@@ -3,13 +3,9 @@
 
   "buildCommand": "yarn build",
   "outputDirectory": "build",
-
-  "builds": [
-    { "src": "server.py", "use": "@vercel/python" }
-  ],
-
+  
   "routes": [
-    { "src": "/api/(.*)", "dest": "server.py" },
+    { "src": "/api/(.*)", "dest": "/server.py" },
     { "handle": "filesystem" },
     { "src": "/(.*)", "dest": "/index.html" }
   ]
