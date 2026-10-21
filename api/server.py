@@ -62,5 +62,4 @@ async def get_github_stats():
             "total_forks": total_forks
         }
     except Exception as e:
-        print(f"Error fetching GitHub stats: {e}")
-        return {"followers": 0, "public_repos": 0, "total_stars": 0, "total_forks": 0}
+        return f"Error fetching GitHub stats: {e}"
