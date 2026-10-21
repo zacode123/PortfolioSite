@@ -7,7 +7,7 @@ GITHUB_USERNAME = "zacode123"
 GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN")
 
 # FastAPI app
-app = FastAPI(title="Zahid Arman Ahmed Portfolio API")
+app = FastAPI(title="Zacode123 Portfolio Github Stats API")
 
 # Global HTTPX client
 client = httpx.AsyncClient(timeout=8.0)
@@ -15,18 +15,17 @@ client = httpx.AsyncClient(timeout=8.0)
 # CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=["https://zacode123.vercel.app", "https://zahidarman.vercel.app"],
     allow_credentials=True,
-    allow_methods=["*"],
+    allow_methods=["GET"],
     allow_headers=["*"],
 )
 
 # GitHub headers
 GITHUB_HEADERS = {
-    "Accept": "application/vnd.github.v3+json"
+    "Accept": "application/vnd.github.v3+json",
+    "Authorization": f"token {GITHUB_TOKEN}"
 }
-if GITHUB_TOKEN:
-    GITHUB_HEADERS["Authorization"] = f"token {GITHUB_TOKEN}"
 
 # Health check
 @app.get("/api/health")
