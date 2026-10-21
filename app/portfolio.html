@@ -256,7 +256,7 @@ body::after{left:-26vmax;opacity:0;background:radial-gradient(circle,rgba(230,19
   <div><b data-k="stars" data-n="0">0</b><span>Total stars</span></div>
   <div><b data-k="forks" data-n="0">0</b><span>Total forks</span></div>
 </div>
-<div><span class="mono">Languages in popular repos</span><div style="margin-top:14px"><div class="lg"><span>Python</span><u style="--w:100%"></u><em>2 repos</em></div><div class="lg"><span>TypeScript</span><u style="--w:50%"></u><em>1 repo</em></div><div class="lg"><span>C</span><u style="--w:50%"></u><em>1 repo</em></div><div class="lg"><span>C++</span><u style="--w:50%"></u><em>1 repo</em></div></div></div>
+<div><span class="mono">Languages across repos</span><div id="languages-container" style="margin-top:14px"><div class="lg"><span>Python</span><u style="--w:100%"></u><em>2 repos</em></div><div class="lg"><span>TypeScript</span><u style="--w:50%"></u><em>1 repo</em></div><div class="lg"><span>C</span><u style="--w:50%"></u><em>1 repo</em></div><div class="lg"><span>C++</span><u style="--w:50%"></u><em>1 repo</em></div></div></div>
 </div></div></section>
 
 <section class="sec veil" id="skills"><div class="wrap">
@@ -361,7 +361,7 @@ addEventListener('resize',()=>{fit();if(gl&&RM.matches)draw(1,2)});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)start()});
 RM.addEventListener('change',mode);mode();
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const el=e.target;el.classList.add('in');io.unobserve(el);
-el.addEventListener('transitionend',ev=>{if(ev.propertyName==='opacity')el.style.setProperty('--d','0s')})}}),{threshold:.12});
+el.addEventListener('transitionend',ev=>{if(ev.propertyName==='opacity')el.style.setProperty('--d','0s')}}}),{threshold:.12});
 $$('.grid,.skills').forEach(g=>[...g.children].forEach((c,i)=>c.style.setProperty('--d',(i*.08)+'s')));
 $$('.rv').forEach(el=>io.observe(el));
 const H=document.documentElement,NE=['#00f0ff','#ff2bd6','#39ff14','#b026ff','#ff3d81','#2b7bff','#f5ff00','#00ffa3','#ff6a00'];let lc='';
@@ -369,7 +369,7 @@ addEventListener('pointerdown',e=>{if(RM.matches)return;let c;do{c=NE[Math.rando
 if(!RM.matches)(function L(){const l=H.classList.contains('ll');setTimeout(()=>{H.classList.toggle('ll');L()},l?4500+Math.random()*2500:8000+Math.random()*5000)})();
 function cnt(el){if(el.dataset.n===undefined)return;const n=+el.dataset.n;if(RM.matches){el.textContent=n;return}const t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/1200);el.textContent=Math.round(n*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)})(t0)}
 
-// Modified GitHub telemetry fetch pointing to FastAPI endpoint (/api/github/stats)
+// Modified GitHub telemetry fetch pointing to FastAPI endpoint (/api/github/stats) including dynamic languages
 const tele=$('.tele');
 if(tele){
   const tio=new IntersectionObserver(es=>{
@@ -394,6 +394,27 @@ if(tele){
       set('followers', data.followers);
       set('stars', data.total_stars);
       set('forks', data.total_forks);
+      
+      // Render dynamic languages from FastAPI backend
+      if (data.languages && Object.keys(data.languages).length > 0) {
+        const langContainer = $('#languages-container');
+        if (langContainer) {
+          langContainer.innerHTML = '';
+          const entries = Object.entries(data.languages);
+          const maxCount = entries[0][1]; // Highest count determines 100% width bar
+
+          entries.forEach(([lang, count]) => {
+            const percentage = Math.max(15, Math.round((count / maxCount) * 100));
+            const repoLabel = count === 1 ? '1 repo' : `${count} repos`;
+            
+            const row = document.createElement('div');
+            row.className = 'lg';
+            row.innerHTML = `<span>${lang}</span><u style="--w:${percentage}%"></u><em>${repoLabel}</em>`;
+            langContainer.appendChild(row);
+          });
+        }
+      }
+
       $('#gs').textContent = 'Live from FastAPI Backend';
       $('#lv').textContent = 'Live';
     })
