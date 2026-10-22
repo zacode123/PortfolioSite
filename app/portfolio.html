@@ -361,7 +361,7 @@ addEventListener('resize',()=>{fit();if(gl&&RM.matches)draw(1,2)});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)start()});
 RM.addEventListener('change',mode);mode();
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const el=e.target;el.classList.add('in');io.unobserve(el);
-el.addEventListener('transitionend',ev=>{if(ev.propertyName==='opacity')el.style.setProperty('--d','0s')}}}),{threshold:.12});
+el.addEventListener('transitionend',ev=>{if(ev.propertyName==='opacity')el.style.setProperty('--d','0s')})}}),{threshold:.12});
 $$('.grid,.skills').forEach(g=>[...g.children].forEach((c,i)=>c.style.setProperty('--d',(i*.08)+'s')));
 $$('.rv').forEach(el=>io.observe(el));
 const H=document.documentElement,NE=['#00f0ff','#ff2bd6','#39ff14','#b026ff','#ff3d81','#2b7bff','#f5ff00','#00ffa3','#ff6a00'];let lc='';
