@@ -4,8 +4,8 @@
     { "src": "/api/(.*)", "dest": "/api/server.py" },
     { "handle": "filesystem" },
     { "src": "/", "dest": "app/portfolio.html" },
-    { "src": "/drivedesk", "dest": "app/drivedesk.html" }
-    { "src": "/favicon.ico", "dest": "app/favicon.ico" }
+    { "src": "/drivedesk", "dest": "app/drivedesk.html" },
+    { "src": "/favicon.ico", "dest": "app/favicon.ico" },
     { "src": "/logo.png", "dest": "app/logo.png" }
   ]
 }
