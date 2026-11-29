@@ -1454,23 +1454,6 @@ async def api_logout(request: Request):
     clear_auth_cookies(response)
     return response
 
-
-@app.get("/")
-@app.get("/index.html")
-async def index_page(request: Request):
-    try:
-        content = INDEX_PATH.read_text(encoding="utf-8")
-    except OSError:
-        log.exception("index.html could not be read")
-        raise AppError(500, "frontend_missing", "The frontend file is missing from the deployment.")
-    return html_response(content)
-
-
-@app.get("/favicon.ico")
-async def favicon(request: Request):
-    return html_response("", status=204)
-
-
 # ---------------------------------------------------------------------------
 # Drive listing, search, metadata routes
 # ---------------------------------------------------------------------------
