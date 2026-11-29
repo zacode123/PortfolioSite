@@ -1,7 +1,6 @@
 {
   "version": 2,
   "routes": [
-    { "src": "/api/(.*)", "dest": "/api/server.py" },
     { "handle": "filesystem" },
     { "src": "/", "dest": "app/portfolio.html" },
     { "src": "/drivedesk", "dest": "app/drivedesk.html" },
