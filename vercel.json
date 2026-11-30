@@ -1,8 +1,15 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
-    "api/main.py": {
+    "app/main.py": {
       "maxDuration": 300
     }
-  }
+  },
+  "rewrites": [
+    { "source": "/", "destination": "/app/portfolio.html" },
+    { "source": "/drivedesk", "destination": "/app/drivedesk.html" },
+    { "source": "/favicon.ico", "destination": "/app/favicon.ico" },
+    { "source": "/logo.png", "destination": "/app/logo.png" },
+    { "source": "/banner.jpg", "destination": "/app/banner.jpg" }
+  ]
 }
