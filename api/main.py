@@ -4,7 +4,10 @@ DriveDesk - a single-user Google Drive file manager.
 Environment variables (set these in Vercel Project Settings -> Environment Variables):
 
   APP_USERNAME               optional, defaults to "zacode123zahid"
-  APP_PASSWORD_HASH          required, scrypt hash of the single user's password
+  APP_PASSWORD_HASH          required (or APP_PASSWORD_HASH_B64), scrypt hash of
+                             the single user's password
+  APP_PASSWORD_HASH_B64      alternative, base64 of the same hash; use this if the
+                             '$' characters get mangled in your environment
                              (generate locally with the command below)
   SESSION_SECRET             required, 32+ random bytes; generate with the command below
   COOKIE_SECURE              optional, "true" by default; set "false" only for local HTTP
@@ -37,6 +40,10 @@ Where to find each value:
 
 Generate the password hash locally (never send the password to the server):
   python -c "import hashlib,secrets,base64; p=b'REPLACE_ME'; s=secrets.token_bytes(16); h=hashlib.scrypt(p,salt=s,n=16384,r=8,p=1,dklen=32); print('scrypt$16384$8$1$'+base64.b64encode(s).decode()+'$'+base64.b64encode(h).decode())"
+
+Generate the same hash base64-wrapped (use this for APP_PASSWORD_HASH_B64 when
+the '$' characters get expanded, stripped, or quoted by your shell/dashboard):
+  python -c "import hashlib,secrets,base64; p=b'REPLACE_ME'; s=secrets.token_bytes(16); h=hashlib.scrypt(p,salt=s,n=16384,r=8,p=1,dklen=32); v='scrypt$16384$8$1$'+base64.b64encode(s).decode()+'$'+base64.b64encode(h).decode(); print(base64.b64encode(v.encode()).decode())"
 
 Generate SESSION_SECRET locally:
   python -c "import secrets; print(secrets.token_urlsafe(48))"
@@ -144,6 +151,7 @@ def _env_int(name: str, default: int) -> int:
 
 APP_USERNAME = (os.environ.get("APP_USERNAME") or "zacode123zahid").strip()
 APP_PASSWORD_HASH = (os.environ.get("APP_PASSWORD_HASH") or "").strip()
+APP_PASSWORD_HASH_B64 = (os.environ.get("APP_PASSWORD_HASH_B64") or "").strip()
 SESSION_SECRET = (os.environ.get("SESSION_SECRET") or "").encode("utf-8")
 COOKIE_SECURE = _env_bool("COOKIE_SECURE", True)
 APP_ORIGIN = (os.environ.get("APP_ORIGIN") or "").rstrip("/")
@@ -210,7 +218,76 @@ def _parse_password_hash(value: str) -> tuple[int, int, int, bytes, bytes] | Non
     return n, r, p, salt, digest
 
 
-PASSWORD_HASH_PARSED = _parse_password_hash(APP_PASSWORD_HASH)
+def _unquote(value: str) -> str:
+    value = value.strip()
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in {"'", '"'}:
+        return value[1:-1].strip()
+    return value
+
+
+def _decode_b64_text(encoded: str) -> str | None:
+    encoded = encoded.strip()
+    if not encoded:
+        return None
+    padded = encoded + "=" * (-len(encoded) % 4)
+    for decoder in (base64.b64decode, base64.urlsafe_b64decode):
+        try:
+            return decoder(padded).decode("utf-8").strip()
+        except (ValueError, binascii.Error, UnicodeDecodeError):
+            continue
+    return None
+
+
+def _resolve_password_hash() -> tuple[str, str]:
+    candidates: list[tuple[str, str]] = []
+    raw = _unquote(APP_PASSWORD_HASH)
+    if raw:
+        candidates.append((raw, "APP_PASSWORD_HASH"))
+    if APP_PASSWORD_HASH_B64:
+        decoded = _decode_b64_text(APP_PASSWORD_HASH_B64)
+        if decoded is None:
+            return "", "APP_PASSWORD_HASH_B64 (not valid base64)"
+        candidates.append((_unquote(decoded), "APP_PASSWORD_HASH_B64"))
+    for value, source in candidates:
+        if _parse_password_hash(value) is not None:
+            return value, source
+    if candidates:
+        return candidates[0]
+    return "", ""
+
+
+def _diagnose_password_hash(value: str, source: str) -> str:
+    if not value:
+        return f"{source or 'APP_PASSWORD_HASH'} is empty"
+    parts = value.split("$")
+    if len(parts) != 6:
+        hint = ""
+        if len(parts) < 6:
+            hint = " - the '$' characters were probably expanded or stripped; use APP_PASSWORD_HASH_B64 instead"
+        return f"expected 6 '$'-separated parts but found {len(parts)}{hint}"
+    if parts[0] != "scrypt":
+        return f"first part is {parts[0]!r}, expected 'scrypt' (the value may be wrapped in quotes)"
+    try:
+        n, r, p = int(parts[1]), int(parts[2]), int(parts[3])
+    except ValueError:
+        return "n, r, and p must be integers"
+    if not (2 ** 10 <= n <= 2 ** 20 and 1 <= r <= 32 and 1 <= p <= 16):
+        return f"n/r/p out of range ({n}/{r}/{p})"
+    try:
+        salt = base64.b64decode(parts[4], validate=True)
+        digest = base64.b64decode(parts[5], validate=True)
+    except (ValueError, binascii.Error):
+        return "salt or digest is not valid base64"
+    if len(salt) < 8:
+        return f"salt is too short ({len(salt)} bytes)"
+    if len(digest) < 16:
+        return f"digest is too short ({len(digest)} bytes)"
+    return "valid"
+
+
+_PASSWORD_HASH_TEXT, PASSWORD_HASH_SOURCE = _resolve_password_hash()
+PASSWORD_HASH_PARSED = _parse_password_hash(_PASSWORD_HASH_TEXT)
+PASSWORD_HASH_DIAGNOSIS = _diagnose_password_hash(_PASSWORD_HASH_TEXT, PASSWORD_HASH_SOURCE)
 _DUMMY_SALT = b"drivedesk-invalid-login"
 try:
     _DUMMY_DIGEST = hashlib.scrypt(b"invalid-password", salt=_DUMMY_SALT, n=16384, r=8, p=1, dklen=32)
@@ -222,7 +299,7 @@ CONFIG_ERRORS: list[str] = []
 if len(SESSION_SECRET) < 32:
     CONFIG_ERRORS.append("SESSION_SECRET must be at least 32 bytes.")
 if PASSWORD_HASH_PARSED is None:
-    CONFIG_ERRORS.append("APP_PASSWORD_HASH is missing or malformed.")
+    CONFIG_ERRORS.append(f"APP_PASSWORD_HASH is unusable: {PASSWORD_HASH_DIAGNOSIS}.")
 if not all((GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REFRESH_TOKEN)):
     CONFIG_ERRORS.append("Google OAuth environment variables are incomplete.")
 if GOOGLE_DRIVE_ROOT_FOLDER_ID and not FILE_ID_RE.fullmatch(GOOGLE_DRIVE_ROOT_FOLDER_ID):
@@ -1186,7 +1263,7 @@ async def api_telemetry(request: Request):
 async def api_login(request: Request):
     problems: list[str] = []
     if PASSWORD_HASH_PARSED is None:
-        problems.append("APP_PASSWORD_HASH is missing or malformed")
+        problems.append(f"APP_PASSWORD_HASH is unusable: {PASSWORD_HASH_DIAGNOSIS}")
     if len(SESSION_SECRET) < 32:
         problems.append("SESSION_SECRET must be at least 32 bytes")
     if problems:
@@ -1802,6 +1879,12 @@ async def api_health(request: Request):
             "signin": PASSWORD_HASH_PARSED is not None and len(SESSION_SECRET) >= 32,
             "drive": all((GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REFRESH_TOKEN)),
         },
+        "passwordHash": {
+            "source": PASSWORD_HASH_SOURCE or None,
+            "valid": PASSWORD_HASH_PARSED is not None,
+            "problem": None if PASSWORD_HASH_PARSED is not None else PASSWORD_HASH_DIAGNOSIS,
+        },
+        "sessionSecretBytes": len(SESSION_SECRET),
     })
 
 
