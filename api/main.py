@@ -1,78 +1,3 @@
-"""
-DriveDesk - a single-user Google Drive file manager.
-
-Environment variables (set these in Vercel Project Settings -> Environment Variables):
-
-  APP_USERNAME               optional, defaults to "zacode123zahid"
-  APP_PASSWORD_HASH          required (or APP_PASSWORD_HASH_B64), scrypt hash of
-                             the single user's password
-  APP_PASSWORD_HASH_B64      alternative, base64 of the same hash; use this if the
-                             '$' characters get mangled in your environment
-                             (generate locally with the command below)
-  SESSION_SECRET             required, 32+ random bytes; generate with the command below
-  COOKIE_SECURE              optional, "true" by default; set "false" only for local HTTP
-  APP_ORIGIN                 optional, e.g. https://your-project.vercel.app
-  MAX_UPLOAD_BYTES           optional, defaults to 5 GiB
-
-  GOOGLE_CLIENT_ID           required, OAuth 2.0 web client id (Google Cloud Console)
-  GOOGLE_CLIENT_SECRET       required, OAuth 2.0 web client secret (Google Cloud Console)
-  GOOGLE_REFRESH_TOKEN       required, refresh token for scope drive.file
-                             (see "Getting GOOGLE_REFRESH_TOKEN" below)
-  GOOGLE_DRIVE_ROOT_FOLDER_ID optional, id of a folder created/authorized by this app
-  GOOGLE_DRIVE_ROOT_FOLDER_NAME optional, defaults to "DriveDesk" (auto-created)
-
-  GITHUB_USERNAME            optional, defaults to "zacode123"
-  GITHUB_TOKEN               optional but recommended, raises GitHub API rate limit
-                             from 60/hr to 5000/hr (GitHub -> Settings -> Developer
-                             settings -> Personal access tokens)
-
-Where to find each value:
-  * APP_PASSWORD_HASH / SESSION_SECRET: generate locally (commands below). Never
-    commit or send the password itself to the server.
-  * GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET: Google Cloud Console -> APIs & Services
-    -> Credentials -> Create credentials -> OAuth client ID (type "Web application").
-  * GOOGLE_REFRESH_TOKEN: see "Getting GOOGLE_REFRESH_TOKEN" below.
-  * GOOGLE_DRIVE_ROOT_FOLDER_ID: open the folder in Google Drive, copy the id from
-    the URL (https://drive.google.com/drive/folders/<FOLDER_ID>).
-  * GITHUB_TOKEN: GitHub -> Settings -> Developer settings -> Personal access tokens
-    (classic or fine-grained). No scopes needed for public read stats.
-  * APP_ORIGIN: your deployed URL, e.g. https://your-project.vercel.app.
-
-Generate the password hash locally (never send the password to the server):
-  python -c "import hashlib,secrets,base64; p=b'REPLACE_ME'; s=secrets.token_bytes(16); h=hashlib.scrypt(p,salt=s,n=16384,r=8,p=1,dklen=32); print('scrypt$16384$8$1$'+base64.b64encode(s).decode()+'$'+base64.b64encode(h).decode())"
-
-Generate the same hash base64-wrapped (use this for APP_PASSWORD_HASH_B64 when
-the '$' characters get expanded, stripped, or quoted by your shell/dashboard):
-  python -c "import hashlib,secrets,base64; p=b'REPLACE_ME'; s=secrets.token_bytes(16); h=hashlib.scrypt(p,salt=s,n=16384,r=8,p=1,dklen=32); v='scrypt$16384$8$1$'+base64.b64encode(s).decode()+'$'+base64.b64encode(h).decode(); print(base64.b64encode(v.encode()).decode())"
-
-Generate SESSION_SECRET locally:
-  python -c "import secrets; print(secrets.token_urlsafe(48))"
-
-Getting GOOGLE_REFRESH_TOKEN:
-  1. In Google Cloud Console, enable the Google Drive API and configure the OAuth consent screen.
-  2. Create an OAuth client ID of type "Web application" and add
-     https://developers.google.com/oauthplayground as an authorized redirect URI.
-  3. Open https://developers.google.com/oauthplayground, open the gear menu, tick
-     "Use your own OAuth credentials", enter the client id/secret, authorize
-     https://www.googleapis.com/auth/drive.file, exchange the authorization code,
-     and copy the refresh_token value.
-  4. Optionally set GOOGLE_DRIVE_ROOT_FOLDER_ID to an existing folder id created by
-     this app. If omitted, DriveDesk creates or finds GOOGLE_DRIVE_ROOT_FOLDER_NAME
-     directly under My Drive.
-
-Security notes:
-  * The browser never receives Google credentials. All Drive calls happen server-side.
-  * Google OAuth scope is drive.file (least privilege). Google does not offer a
-    folder-scoped OAuth scope; DriveDesk additionally enforces the configured root
-    folder on every operation. Files created outside this app are not visible to
-    drive.file, so the root folder should be created/authorized by DriveDesk.
-  * Sessions are signed HttpOnly cookies. Mutations require a double-submit CSRF
-    token and a same-origin check. Login attempts are rate limited in memory.
-  * This module is a pure FastAPI app: it exports a top-level ``app`` instance,
-    which is what Vercel's FastAPI runtime looks for. requirements.txt pins
-    FastAPI; no ASGI fallback is included.
-"""
-
 from __future__ import annotations
 
 import asyncio
@@ -1310,23 +1235,6 @@ async def api_logout(request: Request):
     clear_auth_cookies(response)
     return response
 
-
-@app.get("/")
-@app.get("/index.html")
-async def index_page(request: Request):
-    try:
-        content = INDEX_PATH.read_text(encoding="utf-8")
-    except OSError:
-        log.exception("index.html could not be read")
-        raise AppError(500, "frontend_missing", "The frontend file is missing from the deployment.")
-    return html_response(content)
-
-
-@app.get("/favicon.ico")
-async def favicon(request: Request):
-    return html_response("", status=204)
-
-
 # ---------------------------------------------------------------------------
 # Drive listing, search, metadata routes
 # ---------------------------------------------------------------------------
@@ -1878,13 +1786,7 @@ async def api_health(request: Request):
         "configured": {
             "signin": PASSWORD_HASH_PARSED is not None and len(SESSION_SECRET) >= 32,
             "drive": all((GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REFRESH_TOKEN)),
-        },
-        "passwordHash": {
-            "source": PASSWORD_HASH_SOURCE or None,
-            "valid": PASSWORD_HASH_PARSED is not None,
-            "problem": None if PASSWORD_HASH_PARSED is not None else PASSWORD_HASH_DIAGNOSIS,
-        },
-        "sessionSecretBytes": len(SESSION_SECRET),
+        }
     })
 
 
