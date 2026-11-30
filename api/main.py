@@ -2,17 +2,38 @@
 DriveDesk - a single-user Google Drive file manager.
 
 Environment variables (set these in Vercel Project Settings -> Environment Variables):
+
   APP_USERNAME               optional, defaults to "zacode123zahid"
-  APP_PASSWORD_HASH          required, scrypt hash produced by the command below
-  SESSION_SECRET             required, 32+ random bytes (base64/hex/plain)
-  GOOGLE_CLIENT_ID           required, OAuth 2.0 web client id
-  GOOGLE_CLIENT_SECRET       required, OAuth 2.0 web client secret
-  GOOGLE_REFRESH_TOKEN       required, refresh token for scope drive.file
-  GOOGLE_DRIVE_ROOT_FOLDER_ID optional, id of an app-created/authorized folder
-  GOOGLE_DRIVE_ROOT_FOLDER_NAME optional, defaults to "DriveDesk" (auto-created)
+  APP_PASSWORD_HASH          required, scrypt hash of the single user's password
+                             (generate locally with the command below)
+  SESSION_SECRET             required, 32+ random bytes; generate with the command below
   COOKIE_SECURE              optional, "true" by default; set "false" only for local HTTP
   APP_ORIGIN                 optional, e.g. https://your-project.vercel.app
   MAX_UPLOAD_BYTES           optional, defaults to 5 GiB
+
+  GOOGLE_CLIENT_ID           required, OAuth 2.0 web client id (Google Cloud Console)
+  GOOGLE_CLIENT_SECRET       required, OAuth 2.0 web client secret (Google Cloud Console)
+  GOOGLE_REFRESH_TOKEN       required, refresh token for scope drive.file
+                             (see "Getting GOOGLE_REFRESH_TOKEN" below)
+  GOOGLE_DRIVE_ROOT_FOLDER_ID optional, id of a folder created/authorized by this app
+  GOOGLE_DRIVE_ROOT_FOLDER_NAME optional, defaults to "DriveDesk" (auto-created)
+
+  GITHUB_USERNAME            optional, defaults to "zacode123"
+  GITHUB_TOKEN               optional but recommended, raises GitHub API rate limit
+                             from 60/hr to 5000/hr (GitHub -> Settings -> Developer
+                             settings -> Personal access tokens)
+
+Where to find each value:
+  * APP_PASSWORD_HASH / SESSION_SECRET: generate locally (commands below). Never
+    commit or send the password itself to the server.
+  * GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET: Google Cloud Console -> APIs & Services
+    -> Credentials -> Create credentials -> OAuth client ID (type "Web application").
+  * GOOGLE_REFRESH_TOKEN: see "Getting GOOGLE_REFRESH_TOKEN" below.
+  * GOOGLE_DRIVE_ROOT_FOLDER_ID: open the folder in Google Drive, copy the id from
+    the URL (https://drive.google.com/drive/folders/<FOLDER_ID>).
+  * GITHUB_TOKEN: GitHub -> Settings -> Developer settings -> Personal access tokens
+    (classic or fine-grained). No scopes needed for public read stats.
+  * APP_ORIGIN: your deployed URL, e.g. https://your-project.vercel.app.
 
 Generate the password hash locally (never send the password to the server):
   python -c "import hashlib,secrets,base64; p=b'REPLACE_ME'; s=secrets.token_bytes(16); h=hashlib.scrypt(p,salt=s,n=16384,r=8,p=1,dklen=32); print('scrypt$16384$8$1$'+base64.b64encode(s).decode()+'$'+base64.b64encode(h).decode())"
@@ -40,9 +61,9 @@ Security notes:
     drive.file, so the root folder should be created/authorized by DriveDesk.
   * Sessions are signed HttpOnly cookies. Mutations require a double-submit CSRF
     token and a same-origin check. Login attempts are rate limited in memory.
-  * Because the deliverable is exactly two files, this module includes a small
-    stdlib ASGI fallback. FastAPI is used when installed; on a zero-config Vercel
-    Python deployment without a requirements file, the same routes still run.
+  * This module is a pure FastAPI app: it exports a top-level ``app`` instance,
+    which is what Vercel's FastAPI runtime looks for. requirements.txt pins
+    FastAPI; no ASGI fallback is included.
 """
 
 from __future__ import annotations
@@ -72,7 +93,6 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from http.cookies import SimpleCookie
 from pathlib import Path
-from types import SimpleNamespace
 from typing import Any, AsyncIterator, Iterator
 
 logging.basicConfig(level=logging.INFO)
@@ -80,7 +100,7 @@ log = logging.getLogger("drivedesk")
 
 
 # ---------------------------------------------------------------------------
-# Errors and optional FastAPI
+# Errors and FastAPI
 # ---------------------------------------------------------------------------
 
 class AppError(Exception):
@@ -92,247 +112,8 @@ class AppError(Exception):
         self.headers = headers or {}
 
 
-try:
-    from fastapi import FastAPI, Request  # type: ignore
-    from fastapi.responses import JSONResponse, Response, StreamingResponse  # type: ignore
-
-    FASTAPI_AVAILABLE = True
-except Exception:  # pragma: no cover - exercised on a bare Vercel Python runtime
-    FastAPI = None  # type: ignore
-    Request = Any  # type: ignore
-    FASTAPI_AVAILABLE = False
-
-
-# ---------------------------------------------------------------------------
-# Minimal ASGI fallback (only used when FastAPI is unavailable)
-# ---------------------------------------------------------------------------
-
-_SENTINEL = object()
-
-
-class MiniHeaders:
-    def __init__(self, pairs: list[tuple[str, str]]):
-        def text(value: Any) -> str:
-            if isinstance(value, bytes):
-                return value.decode("latin-1")
-            return str(value)
-        self._data = {text(k).lower(): text(v) for k, v in pairs}
-
-    def get(self, key: str, default: str | None = None) -> str | None:
-        return self._data.get(key.lower(), default)
-
-    def __getitem__(self, key: str) -> str:
-        return self._data[key.lower()]
-
-    def __contains__(self, key: str) -> bool:
-        return key.lower() in self._data
-
-    def items(self):
-        return self._data.items()
-
-
-class MiniRequest:
-    def __init__(self, scope: dict[str, Any], body: bytes, path_params: dict[str, str]):
-        self.scope = scope
-        self._body = body
-        self.path_params = path_params
-        self.method = scope.get("method", "GET").upper()
-        self.headers = MiniHeaders(scope.get("headers", []))
-        self.query_params = dict(urllib.parse.parse_qsl(scope.get("query_string", b"").decode("latin-1"), keep_blank_values=True))
-        self.cookies: dict[str, str] = {}
-        raw_cookie = self.headers.get("cookie")
-        if raw_cookie:
-            try:
-                jar = SimpleCookie()
-                jar.load(raw_cookie)
-                self.cookies = {k: morsel.value for k, morsel in jar.items()}
-            except Exception:
-                self.cookies = {}
-        client = scope.get("client")
-        host = client[0] if client else ""
-        self.client = SimpleNamespace(host=host)
-
-    async def body(self) -> bytes:
-        return self._body
-
-
-class MiniResponse:
-    def __init__(
-        self,
-        content: bytes | str = b"",
-        status_code: int = 200,
-        media_type: str | None = None,
-        headers: dict[str, str] | list[tuple[str, str]] | None = None,
-    ):
-        self.status_code = int(status_code)
-        self.body: Any = content.encode("utf-8") if isinstance(content, str) else content
-        if headers is None:
-            self.headers: list[tuple[str, str]] = []
-        elif isinstance(headers, dict):
-            self.headers = list(headers.items())
-        else:
-            self.headers = list(headers)
-        if media_type and not any(k.lower() == "content-type" for k, _ in self.headers):
-            self.headers.append(("content-type", media_type))
-
-    def set_cookie(
-        self,
-        key: str,
-        value: str,
-        max_age: int | None = None,
-        path: str = "/",
-        secure: bool = True,
-        httponly: bool = True,
-        samesite: str = "strict",
-    ) -> None:
-        parts = [f"{key}={value}", f"Path={path}", f"SameSite={samesite.capitalize()}"]
-        if httponly:
-            parts.append("HttpOnly")
-        if secure:
-            parts.append("Secure")
-        if max_age is not None:
-            parts.append(f"Max-Age={int(max_age)}")
-        self.headers.append(("set-cookie", "; ".join(parts)))
-
-    def delete_cookie(self, key: str, path: str = "/", secure: bool = True, httponly: bool = True) -> None:
-        self.set_cookie(key, "", max_age=0, path=path, secure=secure, httponly=httponly)
-
-    async def send(self, send) -> None:
-        raw = [(str(k).lower().encode("latin-1"), str(v).encode("latin-1")) for k, v in self.headers]
-        await send({"type": "http.response.start", "status": self.status_code, "headers": raw})
-        await send({"type": "http.response.body", "body": self.body or b"", "more_body": False})
-
-
-class MiniStreamingResponse(MiniResponse):
-    async def send(self, send) -> None:
-        raw = [(str(k).lower().encode("latin-1"), str(v).encode("latin-1")) for k, v in self.headers]
-        await send({"type": "http.response.start", "status": self.status_code, "headers": raw})
-        iterator = self.body
-        try:
-            if hasattr(iterator, "__aiter__"):
-                async for chunk in iterator:
-                    if chunk:
-                        await send({"type": "http.response.body", "body": bytes(chunk), "more_body": True})
-            else:
-                it = iter(iterator)
-                while True:
-                    chunk = await asyncio.to_thread(next, it, _SENTINEL)
-                    if chunk is _SENTINEL:
-                        break
-                    if chunk:
-                        await send({"type": "http.response.body", "body": bytes(chunk), "more_body": True})
-        except Exception:
-            log.exception("streaming response failed")
-        finally:
-            close = getattr(iterator, "close", None)
-            if close:
-                try:
-                    close()
-                except Exception:
-                    pass
-        await send({"type": "http.response.body", "body": b"", "more_body": False})
-
-
-class MiniJSONResponse(MiniResponse):
-    def __init__(self, data: Any, status_code: int = 200, headers: dict[str, str] | None = None):
-        body = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-        super().__init__(body, status_code=status_code, media_type="application/json; charset=utf-8", headers=headers)
-
-
-class MiniApp:
-    def __init__(self):
-        self.routes: list[tuple[str, re.Pattern[str], Any]] = []
-
-    def add_route(self, method: str, path: str, handler: Any) -> None:
-        parts = path.strip("/").split("/") if path.strip("/") else []
-        pattern_parts: list[str] = []
-        for part in parts:
-            match = re.fullmatch(r"\{([A-Za-z_][A-Za-z0-9_]*)\}", part)
-            if match:
-                pattern_parts.append(f"(?P<{match.group(1)}>[^/]+)")
-            else:
-                pattern_parts.append(re.escape(part))
-        pattern = "^/" + "/".join(pattern_parts) + "/?$" if pattern_parts else "^/$"
-        self.routes.append((method.upper(), re.compile(pattern), handler))
-
-    def route(self, method: str, path: str):
-        def decorator(handler: Any):
-            self.add_route(method, path, handler)
-            return handler
-        return decorator
-
-    def get(self, path: str):
-        return self.route("GET", path)
-
-    def post(self, path: str):
-        return self.route("POST", path)
-
-    def patch(self, path: str):
-        return self.route("PATCH", path)
-
-    def put(self, path: str):
-        return self.route("PUT", path)
-
-    def delete(self, path: str):
-        return self.route("DELETE", path)
-
-    def options(self, path: str):
-        return self.route("OPTIONS", path)
-
-    async def __call__(self, scope: dict[str, Any], receive: Any, send: Any) -> None:
-        if scope.get("type") == "lifespan":
-            while True:
-                message = await receive()
-                if message["type"] == "lifespan.startup":
-                    await send({"type": "lifespan.startup.complete"})
-                elif message["type"] == "lifespan.shutdown":
-                    await send({"type": "lifespan.shutdown.complete"})
-                    return
-            return
-        if scope.get("type") != "http":
-            return
-        path = scope.get("path", "/")
-        method = scope.get("method", "GET").upper()
-        for route_method, pattern, handler in self.routes:
-            if route_method != method and not (route_method == "GET" and method == "HEAD"):
-                continue
-            match = pattern.match(path)
-            if not match:
-                continue
-            try:
-                body = await _read_asgi_body(receive)
-                request = MiniRequest(scope, body, match.groupdict())
-                response = await handler(request)
-                if response is None:
-                    response = MiniJSONResponse({"ok": True})
-            except AppError as exc:
-                response = MiniJSONResponse({"error": {"code": exc.code, "message": exc.message}}, status_code=exc.status, headers=exc.headers)
-            except Exception:
-                log.exception("unhandled request error")
-                response = MiniJSONResponse({"error": {"code": "internal_error", "message": "The server could not complete that request."}}, status_code=500)
-            add_security_headers(response, path)
-            await response.send(send)
-            return
-        response = MiniJSONResponse({"error": {"code": "not_found", "message": "Not found."}}, status_code=404)
-        add_security_headers(response, path)
-        await response.send(send)
-
-
-async def _read_asgi_body(receive: Any) -> bytes:
-    chunks: list[bytes] = []
-    total = 0
-    while True:
-        message = await receive()
-        if message["type"] != "http.request":
-            continue
-        chunk = message.get("body", b"")
-        total += len(chunk)
-        if total > 6 * 1024 * 1024:
-            raise AppError(413, "body_too_large", "Request body is too large.")
-        chunks.append(chunk)
-        if not message.get("more_body", False):
-            break
-    return b"".join(chunks)
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 
 
 # ---------------------------------------------------------------------------
@@ -726,27 +507,19 @@ def parse_relative_path(value: Any, file_name: str) -> list[str]:
 # ---------------------------------------------------------------------------
 
 def json_response(data: Any, status: int = 200, headers: dict[str, str] | None = None) -> Any:
-    if FASTAPI_AVAILABLE:
-        return JSONResponse(data, status_code=status, headers=headers)
-    return MiniJSONResponse(data, status_code=status, headers=headers)
+    return JSONResponse(data, status_code=status, headers=headers)
 
 
 def html_response(content: str, status: int = 200) -> Any:
-    if FASTAPI_AVAILABLE:
-        return Response(content, status_code=status, media_type="text/html; charset=utf-8")
-    return MiniResponse(content, status_code=status, media_type="text/html; charset=utf-8")
+    return Response(content, status_code=status, media_type="text/html; charset=utf-8")
 
 
 def empty_response(status: int = 204, headers: dict[str, str] | None = None) -> Any:
-    if FASTAPI_AVAILABLE:
-        return Response(status_code=status, headers=headers)
-    return MiniResponse(b"", status_code=status, headers=headers)
+    return Response(status_code=status, headers=headers)
 
 
 def stream_response(iterator: Any, status: int = 200, media_type: str = "application/octet-stream", headers: dict[str, str] | None = None) -> Any:
-    if FASTAPI_AVAILABLE:
-        return StreamingResponse(iterator, status_code=status, media_type=media_type, headers=headers)
-    return MiniStreamingResponse(iterator, status_code=status, media_type=media_type, headers=headers)
+    return StreamingResponse(iterator, status_code=status, media_type=media_type, headers=headers)
 
 
 def set_auth_cookies(response: Any, session_token: str, csrf: str) -> None:
@@ -755,12 +528,8 @@ def set_auth_cookies(response: Any, session_token: str, csrf: str) -> None:
 
 
 def clear_auth_cookies(response: Any) -> None:
-    if FASTAPI_AVAILABLE:
-        response.delete_cookie(SESSION_COOKIE, path="/", secure=COOKIE_SECURE, httponly=True, samesite="strict")
-        response.delete_cookie(CSRF_COOKIE, path="/", secure=COOKIE_SECURE, httponly=False, samesite="strict")
-    else:
-        response.delete_cookie(SESSION_COOKIE, path="/", secure=COOKIE_SECURE, httponly=True)
-        response.delete_cookie(CSRF_COOKIE, path="/", secure=COOKIE_SECURE, httponly=False)
+    response.delete_cookie(SESSION_COOKIE, path="/", secure=COOKIE_SECURE, httponly=True, samesite="strict")
+    response.delete_cookie(CSRF_COOKIE, path="/", secure=COOKIE_SECURE, httponly=False, samesite="strict")
 
 
 def set_upload_cookie(response: Any, upload_id: str, token: str) -> None:
@@ -768,10 +537,7 @@ def set_upload_cookie(response: Any, upload_id: str, token: str) -> None:
 
 
 def clear_upload_cookie(response: Any, upload_id: str) -> None:
-    if FASTAPI_AVAILABLE:
-        response.delete_cookie(UPLOAD_COOKIE_PREFIX + upload_id, path="/api/uploads", secure=COOKIE_SECURE, httponly=True, samesite="strict")
-    else:
-        response.delete_cookie(UPLOAD_COOKIE_PREFIX + upload_id, path="/api/uploads", secure=COOKIE_SECURE, httponly=True)
+    response.delete_cookie(UPLOAD_COOKIE_PREFIX + upload_id, path="/api/uploads", secure=COOKIE_SECURE, httponly=True, samesite="strict")
 
 
 def new_csrf() -> str:
@@ -782,10 +548,7 @@ def new_csrf() -> str:
 # App object
 # ---------------------------------------------------------------------------
 
-if FASTAPI_AVAILABLE:
-    app = FastAPI(title="DriveDesk", docs_url=None, redoc_url=None, openapi_url=None)
-else:
-    app = MiniApp()
+app = FastAPI(title="DriveDesk", docs_url=None, redoc_url=None, openapi_url=None)
 
 
 # ---------------------------------------------------------------------------
@@ -1169,7 +932,7 @@ async def _build_telemetry(force: bool = False) -> dict[str, Any]:
             },
             "totals": totals,
             "app": {
-                "backend": "fastapi" if FASTAPI_AVAILABLE else "asgi-fallback",
+                "backend": "fastapi",
                 "scope": DRIVE_SCOPE,
                 "rootEnforced": True,
                 "sessionTtl": SESSION_TTL,
@@ -1453,6 +1216,23 @@ async def api_logout(request: Request):
     response = json_response({"ok": True})
     clear_auth_cookies(response)
     return response
+
+
+@app.get("/")
+@app.get("/index.html")
+async def index_page(request: Request):
+    try:
+        content = INDEX_PATH.read_text(encoding="utf-8")
+    except OSError:
+        log.exception("index.html could not be read")
+        raise AppError(500, "frontend_missing", "The frontend file is missing from the deployment.")
+    return html_response(content)
+
+
+@app.get("/favicon.ico")
+async def favicon(request: Request):
+    return html_response("", status=204)
+
 
 # ---------------------------------------------------------------------------
 # Drive listing, search, metadata routes
@@ -1992,16 +1772,12 @@ def security_headers(path: str) -> dict[str, str]:
 
 def add_security_headers(response: Any, path: str) -> None:
     for key, value in security_headers(path).items():
-        if FASTAPI_AVAILABLE:
-            response.headers[key] = value
-        else:
-            response.headers = [(k, v) for k, v in response.headers if k.lower() != key.lower()]
-            response.headers.append((key, value))
+        response.headers[key] = value
 
 
 @app.get("/api/health")
 async def api_health(request: Request):
-    return json_response({"ok": True, "status": "healthy", "fastapi": FASTAPI_AVAILABLE})
+    return json_response({"ok": True, "status": "healthy"})
 
 
 @app.get("/api/github/stats")
@@ -2014,24 +1790,25 @@ async def api_github_stats_preflight(request: Request):
     return empty_response(204, headers=_cors_headers(request))
 
 
-if FASTAPI_AVAILABLE:
-    @app.middleware("http")
-    async def security_middleware(request: Request, call_next):
-        try:
-            response = await call_next(request)
-        except AppError as exc:
-            response = json_response({"error": {"code": exc.code, "message": exc.message}}, status=exc.status, headers=exc.headers)
-        except Exception:
-            log.exception("unhandled request error")
-            response = json_response({"error": {"code": "internal_error", "message": "The server could not complete that request."}}, status=500)
-        add_security_headers(response, request.url.path)
-        return response
+@app.middleware("http")
+async def security_middleware(request: Request, call_next):
+    try:
+        response = await call_next(request)
+    except AppError as exc:
+        response = json_response({"error": {"code": exc.code, "message": exc.message}}, status=exc.status, headers=exc.headers)
+    except Exception:
+        log.exception("unhandled request error")
+        response = json_response({"error": {"code": "internal_error", "message": "The server could not complete that request."}}, status=500)
+    add_security_headers(response, request.url.path)
+    return response
 
-    @app.exception_handler(AppError)
-    async def app_error_handler(request: Request, exc: AppError):
-        return json_response({"error": {"code": exc.code, "message": exc.message}}, status=exc.status, headers=exc.headers)
 
-    @app.exception_handler(Exception)
-    async def generic_error_handler(request: Request, exc: Exception):
-        log.exception("unhandled application error")
-        return json_response({"error": {"code": "internal_error", "message": "The server could not complete that request."}}, status=500)
+@app.exception_handler(AppError)
+async def app_error_handler(request: Request, exc: AppError):
+    return json_response({"error": {"code": exc.code, "message": exc.message}}, status=exc.status, headers=exc.headers)
+
+
+@app.exception_handler(Exception)
+async def generic_error_handler(request: Request, exc: Exception):
+    log.exception("unhandled application error")
+    return json_response({"error": {"code": "internal_error", "message": "The server could not complete that request."}}, status=500)

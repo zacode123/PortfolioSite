@@ -1,1 +1,1 @@
-fastapi
+fastapi>=0.110,<1.0
