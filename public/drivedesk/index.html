@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#eef3ff" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0b1020" media="(prefers-color-scheme: dark)">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; font-src 'self'; style-src 'self' 'sha256-k/2JNCxVtjj6AWjSWigwiKCfQo4ceOeQyfL0CVdFpy4='; script-src 'self' 'sha256-dmjqoekjH4bZLpQCM9Hto/BGdxd7oFDPfXCsp/nlIa4='; worker-src 'none'; manifest-src 'self'; require-trusted-types-for 'script'; trusted-types 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; font-src 'self'; style-src 'self' 'sha256-GpOyCVZKWg9T9hdnGnDmkQKeWfmONOdynB/o+qip3RA='; script-src 'self' 'sha256-pIjPHHsLjSJT7M4wCTNNP+AvCU+BFHOW14fOMEiOgvM='; worker-src 'none'; manifest-src 'self'; require-trusted-types-for 'script'; trusted-types 'none'">
   <meta name="referrer" content="no-referrer">
   <title>DriveDesk — Personal Drive</title>
   <style>
@@ -421,7 +421,31 @@
       color: var(--muted); font-size: 0.83rem;
     }
     .selection-bar strong { color: var(--ink); }
-    .selection-actions { display: flex; gap: 6px; margin-left: auto; flex-wrap: wrap; }
+    .selection-actions { display: flex; gap: 6px; margin-left: auto; flex-wrap: wrap; align-items: center; }
+
+    .download-menu { position: relative; }
+    .download-menu .menu-caret { width: 13px; height: 13px; opacity: 0.7; }
+    .download-menu-list {
+      position: absolute; top: calc(100% + 6px); right: 0; z-index: 40;
+      min-width: 250px; padding: 6px;
+      display: grid; gap: 2px;
+      background: var(--glass-strong); border: 1px solid var(--line-2);
+      border-radius: 16px; box-shadow: var(--shadow);
+    }
+    .download-menu-item {
+      display: flex; align-items: center; gap: 10px;
+      width: 100%; padding: 9px 10px; text-align: left;
+      border: 1px solid transparent; border-radius: 11px;
+      background: transparent; color: var(--ink); cursor: pointer;
+      transition: background 140ms ease, border-color 140ms ease;
+    }
+    .download-menu-item:hover, .download-menu-item:focus-visible {
+      background: var(--row-hover); border-color: var(--line-2); outline: none;
+    }
+    .download-menu-item svg { width: 20px; height: 20px; flex: 0 0 auto; color: var(--accent); }
+    .download-menu-item span { display: grid; gap: 1px; min-width: 0; }
+    .download-menu-item strong { font-size: 0.86rem; font-weight: 680; }
+    .download-menu-item small { color: var(--muted); font-size: 0.74rem; }
 
     .file-area { min-height: 260px; position: relative; display: grid; align-content: start; }
     .file-list { display: grid; gap: 5px; }
@@ -435,9 +459,10 @@
     }
     .file-row:hover { background: var(--row-hover); border-color: var(--line-2); }
     .file-row.is-selected { background: var(--row-selected); border-color: color-mix(in srgb, var(--accent) 30%, transparent); }
-    .select-cell { display: grid; place-items: center; }
+    .select-cell { display: grid; place-items: center; width: 30px; height: 34px; margin: -6px 0; border-radius: 9px; cursor: pointer; }
+    .select-cell:hover { background: var(--glass-strong); }
     .select-cell input {
-      appearance: none; width: 18px; height: 18px; margin: 0;
+      appearance: none; width: 19px; height: 19px; margin: 0;
       border: 1.5px solid color-mix(in srgb, var(--muted) 55%, transparent);
       border-radius: 6px; background: var(--input); cursor: pointer;
       display: grid; place-content: center;
@@ -496,7 +521,7 @@
     }
     .file-card:hover { transform: translateY(-2px); background: var(--row-hover); border-color: var(--line); box-shadow: var(--shadow-soft); }
     .file-card.is-selected { background: var(--row-selected); border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
-    .file-card .select-cell { position: absolute; top: 9px; right: 9px; z-index: 2; }
+    .file-card .select-cell { position: absolute; top: 6px; right: 6px; z-index: 2; margin: 0; }
     .file-card .file-icon { width: 46px; height: 46px; border-radius: 14px; }
     .file-card .file-icon svg { width: 24px; height: 24px; }
     .card-name { font-weight: 680; font-size: 0.86rem; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-word; }
@@ -915,13 +940,13 @@
               <svg aria-hidden="true"><use href="#i-folder-plus"></use></svg>
               <span>New folder</span>
             </button>
-            <button id="upload-files-btn" class="btn btn-primary btn-small" type="button">
-              <svg aria-hidden="true"><use href="#i-upload"></use></svg>
-              <span>Upload</span>
+            <button id="upload-files-btn" class="btn btn-primary btn-small" type="button" title="Upload individual files">
+              <svg aria-hidden="true"><use href="#i-upload-files"></use></svg>
+              <span>Upload files</span>
             </button>
-            <button id="upload-folder-btn" class="btn btn-ghost btn-small" type="button">
-              <svg aria-hidden="true"><use href="#i-folder"></use></svg>
-              <span>Folder</span>
+            <button id="upload-folder-btn" class="btn btn-ghost btn-small" type="button" title="Upload a whole folder">
+              <svg aria-hidden="true"><use href="#i-upload-folder"></use></svg>
+              <span>Upload folder</span>
             </button>
             <button id="refresh-btn" class="icon-btn" type="button" aria-label="Refresh listing" title="Refresh">
               <svg aria-hidden="true"><use href="#i-refresh"></use></svg>
@@ -963,15 +988,28 @@
           <span>·</span>
           <span id="selection-hint">Choose an action</span>
           <div class="selection-actions">
-            <button id="selection-download" class="btn btn-ghost btn-small" type="button">
-              <svg aria-hidden="true"><use href="#i-download"></use></svg>
-              <span>Download ZIP</span>
-            </button>
+            <div id="selection-download-menu" class="download-menu">
+              <button id="selection-download" class="btn btn-ghost btn-small" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="selection-download-options">
+                <svg aria-hidden="true"><use href="#i-download"></use></svg>
+                <span>Download</span>
+                <svg class="menu-caret" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+              </button>
+              <div id="selection-download-options" class="download-menu-list" role="menu" aria-labelledby="selection-download" hidden>
+                <button id="download-files-option" class="download-menu-item" type="button" role="menuitem" data-download="files">
+                  <svg aria-hidden="true"><use href="#i-download"></use></svg>
+                  <span><strong>Download</strong><small>Each selected file separately</small></span>
+                </button>
+                <button id="download-zip-option" class="download-menu-item" type="button" role="menuitem" data-download="zip">
+                  <svg aria-hidden="true"><use href="#i-archive"></use></svg>
+                  <span><strong>Download as ZIP</strong><small>One archive, folders included</small></span>
+                </button>
+              </div>
+            </div>
             <button id="selection-delete" class="btn btn-danger btn-small" type="button">
               <svg aria-hidden="true"><use href="#i-trash"></use></svg>
               <span>Delete</span>
             </button>
-            <button id="selection-clear" class="btn btn-ghost btn-small" type="button">Clear</button>
+            <button id="selection-clear" class="btn btn-ghost btn-small" type="button">Deselect all</button>
           </div>
         </div>
 
@@ -1196,7 +1234,7 @@
 
   <template id="tpl-row">
     <div class="file-row" role="row">
-      <div class="select-cell"><input class="select-box" type="checkbox" aria-label="Select item"></div>
+      <label class="select-cell" title="Select this item"><input class="select-box" type="checkbox" aria-label="Select item"></label>
       <button class="file-main" type="button">
         <span class="file-icon"><svg aria-hidden="true"><use href="#i-file"></use></svg></span>
         <span class="file-name-wrap">
@@ -1222,7 +1260,7 @@
 
   <template id="tpl-card">
     <div class="file-card" role="listitem">
-      <div class="select-cell"><input class="select-box" type="checkbox" aria-label="Select item"></div>
+      <label class="select-cell" title="Select this item"><input class="select-box" type="checkbox" aria-label="Select item"></label>
       <span class="file-icon"><svg aria-hidden="true"><use href="#i-file"></use></svg></span>
       <div class="card-name"></div>
       <div class="card-meta"><span class="card-size"></span><span class="card-date"></span></div>
@@ -1285,6 +1323,8 @@
     <symbol id="i-sheet" viewBox="0 0 24 24"><rect x="4" y="4.5" width="16" height="15" rx="2.2"/><path d="M4 9.5h16M4 14.5h16M9.5 4.5v15M14.5 4.5v15"/></symbol>
     <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3.8h7l5 5v11.4H6V3.8Z"/><path d="M13 3.8v5h5M8.5 12h7M8.5 15h7M8.5 18h4"/></symbol>
     <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4.5M7.5 9 12 4.5 16.5 9"/><path d="M5 14.5v3.2A2.3 2.3 0 0 0 7.3 20h9.4a2.3 2.3 0 0 0 2.3-2.3v-3.2"/></symbol>
+    <symbol id="i-upload-files" viewBox="0 0 24 24"><path d="M5.5 3.8h7.2l5 5v6.4"/><path d="M12.7 3.8v5h5"/><path d="M12 21v-6.2M9.4 17.2 12 14.6l2.6 2.6"/><path d="M5.5 3.8v15.4h4.6"/></symbol>
+    <symbol id="i-upload-folder" viewBox="0 0 24 24"><path d="M3.8 7.8A2.3 2.3 0 0 1 6.1 5.5h3l1.8 2h7A2.3 2.3 0 0 1 20.2 9v7.2a2.3 2.3 0 0 1-2.3 2.3H6.1a2.3 2.3 0 0 1-2.3-2.3V7.8Z"/><path d="M12 10.6v5.2M9.6 13 12 10.6l2.4 2.4"/></symbol>
     <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7.2 18.5h10.1a3.7 3.7 0 0 0 .5-7.4A5.8 5.8 0 0 0 6.7 9.7a4.5 4.5 0 0 0 .5 8.8Z"/></symbol>
     <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.8-4L3.5 9.5"/><path d="M3.5 5.5v4h4"/><path d="M4 13a8 8 0 0 0 14.8 4l1.7-2.5"/><path d="M20.5 18.5v-4h-4"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M5 18.5h14"/></symbol>
@@ -1368,6 +1408,10 @@
         selectionCount: $("selection-count"),
         selectionHint: $("selection-hint"),
         selectionDownload: $("selection-download"),
+        downloadMenu: $("selection-download-menu"),
+        downloadMenuList: $("selection-download-options"),
+        downloadFilesOption: $("download-files-option"),
+        downloadZipOption: $("download-zip-option"),
         selectionDelete: $("selection-delete"),
         selectionClear: $("selection-clear"),
         folderDialog: $("folder-dialog"),
@@ -1453,6 +1497,7 @@
 
       els.loginSubmitLabel = els.loginSubmit ? els.loginSubmit.querySelector("span") : null;
       let telemetryTimer = 0;
+      let autoRefreshTimer = 0;
 
       const ICONS = {
         folder: "i-folder",
@@ -1637,6 +1682,7 @@
         show(els.appView);
         hide(els.boot);
         setText(els.userName, state.username || "Account");
+        startAutoRefresh();
       }
 
       function clearLoginLock() {
@@ -1972,6 +2018,7 @@
       }
 
       function updateSelectionBar() {
+        closeDownloadMenu();
         const count = state.selected.size;
         updateSelectAll();
         updateTelemetryFolderStats();
@@ -1982,10 +2029,42 @@
         show(els.selectionBar);
         setText(els.selectionCount, `${count} selected`);
         const selectedItems = state.items.filter((item) => state.selected.has(item.id));
-        const downloadable = selectedItems.filter((item) => item.canDownload);
-        const hasFolder = selectedItems.some((item) => item.isFolder);
-        setText(els.selectionHint, hasFolder ? "Folders are excluded from ZIP downloads" : "Ready for an action");
-        els.selectionDownload.disabled = downloadable.length === 0;
+        const files = selectedItems.filter((item) => item.canDownload);
+        const folders = selectedItems.filter((item) => item.isFolder);
+        const hasFolder = folders.length > 0;
+        const canDownload = hasFolder || files.length > 0;
+        if (hasFolder) {
+          const filePart = files.length ? ` and ${files.length} file${files.length === 1 ? "" : "s"}` : "";
+          setText(els.selectionHint, `${folders.length} folder${folders.length === 1 ? "" : "s"}${filePart} · contents included`);
+        } else if (files.length) {
+          setText(els.selectionHint, `${files.length} file${files.length === 1 ? "" : "s"} ready`);
+        } else {
+          setText(els.selectionHint, "Nothing selected can be downloaded");
+        }
+        els.selectionDownload.disabled = !canDownload;
+        if (els.downloadFilesOption) els.downloadFilesOption.hidden = hasFolder || files.length === 0;
+        if (els.downloadZipOption) els.downloadZipOption.hidden = !canDownload;
+      }
+
+      function downloadMenuOpen() {
+        return Boolean(els.downloadMenuList && !els.downloadMenuList.hidden);
+      }
+
+      function closeDownloadMenu() {
+        if (!els.downloadMenuList) return;
+        els.downloadMenuList.hidden = true;
+        if (els.selectionDownload) els.selectionDownload.setAttribute("aria-expanded", "false");
+      }
+
+      function openDownloadMenu() {
+        if (!els.downloadMenuList || (els.selectionDownload && els.selectionDownload.disabled)) return;
+        els.downloadMenuList.hidden = false;
+        if (els.selectionDownload) els.selectionDownload.setAttribute("aria-expanded", "true");
+      }
+
+      function toggleDownloadMenu() {
+        if (downloadMenuOpen()) closeDownloadMenu();
+        else openDownloadMenu();
       }
 
       function clearSelection() {
@@ -2049,6 +2128,7 @@
         if (box) {
           box.checked = state.selected.has(item.id);
           box.setAttribute("aria-label", `Select ${item.name || "item"}`);
+          box.addEventListener("click", (event) => event.stopPropagation());
           box.addEventListener("change", () => toggleSelected(item.id, box.checked));
         }
         const name = node.querySelector(".file-name") || node.querySelector(".card-name");
@@ -2069,7 +2149,7 @@
         if (node.classList.contains("file-card")) {
           node.tabIndex = 0;
           node.addEventListener("click", (event) => {
-            if (event.target.closest("button, input")) return;
+            if (event.target.closest("button, input, label")) return;
             openItem(item);
           });
           node.addEventListener("keydown", (event) => {
@@ -2082,11 +2162,19 @@
         node.querySelectorAll("[data-action]").forEach((button) => {
           const action = button.dataset.action;
           if (action === "download") {
-            button.hidden = !item.canDownload;
-            button.disabled = !item.canDownload;
+            const folderZip = item.isFolder;
+            const enabled = folderZip || item.canDownload;
+            button.hidden = !enabled;
+            button.disabled = !enabled;
+            if (folderZip) {
+              setIcon(button, "i-archive");
+              button.setAttribute("aria-label", "Download folder as ZIP");
+              button.title = "Download folder as ZIP";
+            }
             button.addEventListener("click", (event) => {
               event.stopPropagation();
-              downloadItem(item);
+              if (folderZip) downloadZip([item]);
+              else downloadItem(item);
             });
           } else if (action === "rename") {
             button.addEventListener("click", (event) => {
@@ -2322,7 +2410,7 @@
         state.search = "";
         els.searchInput.value = "";
         els.searchClear.hidden = true;
-        clearSelection();
+        if (!options.silent) clearSelection();
         if (!options.silent) setLoading(true);
         els.loadMore.hidden = true;
         updateStatus("Loading…");
@@ -2342,6 +2430,10 @@
             (state.path.length ? state.path[state.path.length - 1].id : state.rootId);
           state.items = filesData && Array.isArray(filesData.items) ? filesData.items : [];
           state.nextPageToken = (filesData && filesData.nextPageToken) || null;
+          if (options.silent && state.selected.size) {
+            const visible = new Set(state.items.map((item) => item.id));
+            state.selected.forEach((id) => { if (!visible.has(id)) state.selected.delete(id); });
+          }
           setLoading(false);
           hide(els.errorState);
           renderBreadcrumbs();
@@ -2439,7 +2531,7 @@
         const selected = state.selected.size;
         els.selectAll.hidden = total === 0;
         els.selectAll.disabled = total === 0;
-        setText(els.selectAll, selected && selected === total ? "Clear selection" : "Select all");
+        setText(els.selectAll, selected && selected === total ? "Deselect all" : "Select all");
       }
 
       function toggleSelectAll() {
@@ -2458,14 +2550,51 @@
         updateSelectionBar();
       }
 
-      async function downloadZip(items) {
-        const files = (items || []).filter((item) => item.canDownload);
+      function selectionItems() {
+        return state.items.filter((item) => state.selected.has(item.id));
+      }
+
+      function filenameFromDisposition(value) {
+        if (!value) return "";
+        const encoded = /filename\*=UTF-8''([^;]+)/i.exec(value);
+        if (encoded) {
+          try { return decodeURIComponent(encoded[1].trim()); } catch (_) { /* ignore */ }
+        }
+        const plain = /filename="?([^";]+)"?/i.exec(value);
+        return plain ? plain[1].trim() : "";
+      }
+
+      function downloadSelectedFiles(items) {
+        const all = items || [];
+        const files = all.filter((item) => item.canDownload);
+        const skipped = all.filter((item) => !item.isFolder && !item.canDownload).length;
         if (!files.length) {
-          toast("Choose at least one downloadable file.", "error");
+          toast(skipped ? "Google Docs and shortcuts cannot be downloaded directly." : "Choose at least one downloadable file.", "error");
           return;
         }
+        const skippedNote = skipped
+          ? ` ${skipped} Google Doc${skipped === 1 ? "" : "s"} or shortcut${skipped === 1 ? "" : "s"} skipped.`
+          : "";
+        if (files.length === 1) {
+          downloadItem(files[0]);
+          if (skippedNote) toast(skippedNote.trim(), "info", 4600);
+          return;
+        }
+        toast(`Downloading ${files.length} files.${skippedNote} Allow multiple downloads if your browser asks.`, "info", 5600);
+        files.forEach((item, index) => {
+          window.setTimeout(() => downloadItem(item), index * 400);
+        });
+      }
+
+      async function downloadZip(items) {
+        const chosen = (items || []).filter((item) => item.isFolder || item.canDownload);
+        if (!chosen.length) {
+          toast("Choose a file or folder to download.", "error");
+          return;
+        }
+        const hasFolder = chosen.some((item) => item.isFolder);
         els.selectionDownload.disabled = true;
-        toast("Preparing ZIP download…", "info", 2800);
+        toast(hasFolder ? "Preparing ZIP with folder contents…" : "Preparing ZIP download…", "info", 3200);
         try {
           const response = await fetch("/api/files/download-zip", {
             method: "POST",
@@ -2476,7 +2605,7 @@
               "Accept": "application/zip",
               "X-CSRF-Token": csrfToken(),
             },
-            body: JSON.stringify({ ids: files.map((item) => item.id) }),
+            body: JSON.stringify({ ids: chosen.map((item) => item.id) }),
           });
           if (!response.ok) {
             let message = "ZIP download failed.";
@@ -2486,16 +2615,22 @@
             } catch (_) { /* ignore */ }
             throw new Error(message);
           }
+          const skipped = Number(response.headers.get("X-DriveDesk-Zip-Skipped") || 0);
+          const filename = filenameFromDisposition(response.headers.get("Content-Disposition")) || "DriveDesk.zip";
           const blob = await response.blob();
           const url = URL.createObjectURL(blob);
           const link = document.createElement("a");
           link.href = url;
-          link.download = "DriveDesk.zip";
+          link.download = filename;
           document.body.append(link);
           link.click();
           link.remove();
           window.setTimeout(() => URL.revokeObjectURL(url), 30000);
-          toast("ZIP download ready.", "success");
+          if (skipped) {
+            toast(`ZIP ready. ${skipped} Google Doc${skipped === 1 ? "" : "s"} or shortcut${skipped === 1 ? "" : "s"} skipped.`, "info", 5600);
+          } else {
+            toast("ZIP download ready.", "success");
+          }
         } catch (error) {
           toast(error.message || "ZIP download failed.", "error");
         } finally {
@@ -2542,8 +2677,19 @@
         pumpUploads();
       }
 
+      function uploadConcurrency() {
+        // Folder uploads create their directory tree server-side. Run them one
+        // at a time so two files cannot race to create the same folder (which
+        // produces duplicate "DriveDesk"/folder names in Drive).
+        const folderBatch = state.uploadQueue.some((uid) => {
+          const entry = state.uploads.find((item) => item.uid === uid);
+          return entry && String(entry.relativePath || "").includes("/");
+        });
+        return folderBatch ? 1 : 2;
+      }
+
       function pumpUploads() {
-        while (state.activeUploads < 2 && state.uploadQueue.length) {
+        while (state.activeUploads < uploadConcurrency() && state.uploadQueue.length) {
           const uid = state.uploadQueue.shift();
           const entry = state.uploads.find((item) => item.uid === uid);
           if (!entry || entry.status !== "queued") continue;
@@ -2717,6 +2863,23 @@
         refreshTimer = window.setTimeout(() => {
           if (state.authenticated && !state.search) loadFolder(state.currentFolderId, { silent: true });
         }, 700);
+      }
+
+      function startAutoRefresh() {
+        window.clearInterval(autoRefreshTimer);
+        autoRefreshTimer = window.setInterval(() => {
+          if (!state.authenticated || document.hidden || state.loading) return;
+          if (state.activeUploads > 0 || state.search) return;
+          loadFolder(state.currentFolderId, { silent: true });
+          loadTelemetry();
+        }, 45000);
+      }
+
+      function refreshEverything(force = true) {
+        if (!state.authenticated) return;
+        if (state.search) runSearch(state.search);
+        else loadFolder(state.currentFolderId, { silent: true });
+        loadTelemetry(force);
       }
 
       function updateUploadNode(entry) {
@@ -2953,9 +3116,7 @@
         $("upload-files-btn").addEventListener("click", () => els.fileInput.click());
         $("upload-folder-btn").addEventListener("click", () => els.folderInput.click());
         $("refresh-btn").addEventListener("click", () => {
-          if (state.search) runSearch(state.search);
-          else loadFolder(state.currentFolderId);
-          loadTelemetry(true);
+          refreshEverything(true);
         });
         els.fileInput.addEventListener("change", () => {
           queueFiles(els.fileInput.files);
@@ -2983,9 +3144,18 @@
         els.viewGrid.addEventListener("click", () => setView("grid"));
         if (els.selectAll) els.selectAll.addEventListener("click", toggleSelectAll);
         els.selectionClear.addEventListener("click", clearSelection);
-        els.selectionDownload.addEventListener("click", () =>
-          downloadZip(state.items.filter((item) => state.selected.has(item.id))),
-        );
+        els.selectionDownload.addEventListener("click", (event) => {
+          event.stopPropagation();
+          toggleDownloadMenu();
+        });
+        if (els.downloadFilesOption) els.downloadFilesOption.addEventListener("click", () => {
+          closeDownloadMenu();
+          downloadSelectedFiles(selectionItems());
+        });
+        if (els.downloadZipOption) els.downloadZipOption.addEventListener("click", () => {
+          closeDownloadMenu();
+          downloadZip(selectionItems());
+        });
         els.selectionDelete.addEventListener("click", () =>
           openDelete(state.items.filter((item) => state.selected.has(item.id))),
         );
@@ -2995,9 +3165,9 @@
         els.previewDownload.addEventListener("click", () => {
           if (state.previewItem) downloadItem(state.previewItem);
         });
-        els.telemetryRefresh.addEventListener("click", () => loadTelemetry(true));
+        els.telemetryRefresh.addEventListener("click", () => refreshEverything(true));
         els.telemetryDetails.addEventListener("click", openTelemetryDialog);
-        els.telemetryDialogRefresh.addEventListener("click", () => loadTelemetry(true));
+        els.telemetryDialogRefresh.addEventListener("click", () => refreshEverything(true));
         els.uploadClear.addEventListener("click", clearFinishedUploads);
         els.uploadClose.addEventListener("click", () => hide(els.uploadTray));
         els.searchInput.addEventListener("input", onSearchInput);
@@ -3029,7 +3199,21 @@
         window.addEventListener("drop", onDrop);
         window.addEventListener("online", () => updateStatus(state.items.length ? `${state.items.length} items` : "Online"));
         window.addEventListener("offline", () => updateStatus("Offline"));
+        document.addEventListener("click", (event) => {
+          if (!downloadMenuOpen()) return;
+          if (els.downloadMenu && els.downloadMenu.contains(event.target)) return;
+          closeDownloadMenu();
+        });
+        document.addEventListener("visibilitychange", () => {
+          if (document.hidden || !state.authenticated || state.loading) return;
+          loadFolder(state.currentFolderId, { silent: true });
+          loadTelemetry();
+        });
         document.addEventListener("keydown", (event) => {
+          if (event.key === "Escape" && downloadMenuOpen()) {
+            closeDownloadMenu();
+            return;
+          }
           const tag = document.activeElement && document.activeElement.tagName;
           const typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
           const dialogOpen = Boolean(document.querySelector("dialog[open]"));
