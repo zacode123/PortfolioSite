@@ -1,3 +1,23 @@
+"""DriveDesk - a single-user Google Drive file manager.
+
+Pure FastAPI app for Vercel. It signs in one user, proxies Google Drive
+operations, and serves the bundled single-page UI.
+
+Environment variables:
+  APP_USERNAME, APP_PASSWORD_HASH (or APP_PASSWORD_HASH_B64), SESSION_SECRET,
+  COOKIE_SECURE, APP_ORIGIN, MAX_UPLOAD_BYTES,
+  GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REFRESH_TOKEN,
+  GOOGLE_DRIVE_ROOT_FOLDER_ID, GOOGLE_DRIVE_ROOT_FOLDER_NAME,
+  GITHUB_USERNAME, GITHUB_TOKEN.
+
+Security:
+  * Google credentials stay server-side; the OAuth scope is drive.file and the
+    configured root folder is enforced on every operation.
+  * Sessions are signed HttpOnly cookies; mutations require CSRF and a
+    same-origin request.
+  * Health responses never include password-hash details or secret lengths.
+"""
+
 from __future__ import annotations
 
 import asyncio
@@ -93,6 +113,10 @@ GITHUB_TIMEOUT = 8.0
 GITHUB_ALLOWED_ORIGINS = ("https://zacode123.vercel.app", "https://zahidarman.vercel.app")
 MAX_UPLOAD_BYTES = max(1, _env_int("MAX_UPLOAD_BYTES", 5 * 1024 * 1024 * 1024))
 CHUNK_SIZE = 2 * 1024 * 1024
+ZIP_MAX_SELECTION = 100
+ZIP_MAX_FILES = 2000
+ZIP_MAX_DEPTH = 32
+ZIP_MAX_BYTES = 250 * 1024 * 1024
 SESSION_TTL = 8 * 60 * 60
 UPLOAD_TTL = 60 * 60
 LOGIN_LOCK_BASE = 5 * 60
@@ -579,6 +603,8 @@ _access_token_expires = 0.0
 _token_lock = asyncio.Lock()
 _root_id: str | None = None
 _root_lock = asyncio.Lock()
+_folder_locks: dict[tuple[str, str], asyncio.Lock] = {}
+_folder_locks_guard = asyncio.Lock()
 _telemetry_cache: dict[str, Any] | None = None
 _telemetry_cache_at = 0.0
 _telemetry_lock = asyncio.Lock()
@@ -713,6 +739,63 @@ async def get_file_meta(file_id: str) -> dict[str, Any]:
     )
 
 
+async def _list_folders(parent_id: str, name: str) -> list[dict[str, Any]]:
+    """Return every matching folder under ``parent_id``, oldest first.
+
+    Google Drive allows several folders with the same name, so callers must
+    choose deterministically. Sorting by ``createdTime`` (then id) makes every
+    request converge on the same folder instead of flip-flopping between
+    duplicates.
+    """
+    escaped = _escape_query(name)
+    query = (
+        f"name = '{escaped}' and '{parent_id}' in parents "
+        f"and mimeType = '{FOLDER_MIME}' and trashed = false"
+    )
+    found = await google_json("GET", "/files", params={
+        "q": query,
+        "fields": "files(id,name,createdTime)",
+        "pageSize": "100",
+        "orderBy": "createdTime",
+        "supportsAllDrives": "true",
+    })
+    files = [item for item in (found.get("files") or []) if item.get("id")]
+    files.sort(key=lambda item: (str(item.get("createdTime") or ""), str(item.get("id") or "")))
+    return files
+
+
+async def _folder_lock(parent_id: str, name: str) -> asyncio.Lock:
+    key = (parent_id, name)
+    async with _folder_locks_guard:
+        lock = _folder_locks.get(key)
+        if lock is None:
+            lock = asyncio.Lock()
+            _folder_locks[key] = lock
+        return lock
+
+
+async def _list_children(parent_id: str) -> list[dict[str, Any]]:
+    """Return every live child of ``parent_id``, following all pages."""
+    items: list[dict[str, Any]] = []
+    page_token: str | None = None
+    while True:
+        params: dict[str, str] = {
+            "q": f"'{parent_id}' in parents and trashed = false",
+            "fields": f"nextPageToken,files({FILE_META_FIELDS})",
+            "pageSize": "1000",
+            "orderBy": "folder,name_natural",
+            "supportsAllDrives": "true",
+        }
+        if page_token:
+            params["pageToken"] = page_token
+        data = await google_json("GET", "/files", params=params)
+        items.extend(data.get("files") or [])
+        page_token = data.get("nextPageToken")
+        if not page_token:
+            break
+    return items
+
+
 async def get_root_id() -> str:
     global _root_id
     if _root_id:
@@ -724,20 +807,20 @@ async def get_root_id() -> str:
             _root_id = GOOGLE_DRIVE_ROOT_FOLDER_ID
             return _root_id
         name = sanitize_name(GOOGLE_DRIVE_ROOT_FOLDER_NAME)
-        escaped = name.replace("\\", "\\\\").replace("'", "\\'")
-        query = f"name = '{escaped}' and 'root' in parents and mimeType = '{FOLDER_MIME}' and trashed = false"
-        found = await google_json("GET", "/files", params={
-            "q": query, "fields": "files(id,name,mimeType)", "pageSize": "10",
-            "supportsAllDrives": "true",
-        })
-        files = found.get("files") or []
+        files = await _list_folders("root", name)
         if files:
             _root_id = validate_file_id(files[0].get("id"))
             return _root_id
         created = await google_json("POST", "/files", params={"fields": "id,name,mimeType", "supportsAllDrives": "true"}, body={
             "name": name, "mimeType": FOLDER_MIME, "parents": ["root"],
         })
-        _root_id = validate_file_id(created.get("id"))
+        # Re-list so a concurrent cold start that also created the folder does
+        # not make this request disagree with later requests.
+        files = await _list_folders("root", name)
+        if files:
+            _root_id = validate_file_id(files[0].get("id"))
+        else:
+            _root_id = validate_file_id(created.get("id"))
         return _root_id
 
 
@@ -1017,19 +1100,25 @@ def _escape_query(value: str) -> str:
 
 
 async def get_or_create_folder(parent_id: str, name: str) -> str:
-    escaped = _escape_query(name)
-    query = f"name = '{escaped}' and '{parent_id}' in parents and mimeType = '{FOLDER_MIME}' and trashed = false"
-    found = await google_json("GET", "/files", params={
-        "q": query, "fields": "files(id,name,mimeType)", "pageSize": "10",
-        "supportsAllDrives": "true",
-    })
-    files = found.get("files") or []
-    if files:
-        return validate_file_id(files[0].get("id"))
-    created = await google_json("POST", "/files", params={"fields": "id,name,mimeType", "supportsAllDrives": "true"}, body={
-        "name": name, "mimeType": FOLDER_MIME, "parents": [parent_id],
-    })
-    return validate_file_id(created.get("id"))
+    # Serialize the search-then-create for this exact (parent, name) pair.
+    # Folder uploads run two files concurrently; without this lock both
+    # requests see "no folder yet" and each create one, splitting the files
+    # across duplicate folders.
+    lock = await _folder_lock(parent_id, name)
+    async with lock:
+        files = await _list_folders(parent_id, name)
+        if files:
+            return validate_file_id(files[0].get("id"))
+        created = await google_json("POST", "/files", params={"fields": "id,name,mimeType", "supportsAllDrives": "true"}, body={
+            "name": name, "mimeType": FOLDER_MIME, "parents": [parent_id],
+        })
+        # Re-list after creating. If another instance raced us and made a
+        # duplicate, converge on the oldest folder so subsequent uploads land
+        # in one place.
+        files = await _list_folders(parent_id, name)
+        if files:
+            return validate_file_id(files[0].get("id"))
+        return validate_file_id(created.get("id"))
 
 
 # ---------------------------------------------------------------------------
@@ -1234,6 +1323,23 @@ async def api_logout(request: Request):
     response = json_response({"ok": True})
     clear_auth_cookies(response)
     return response
+
+
+@app.get("/")
+@app.get("/index.html")
+async def index_page(request: Request):
+    try:
+        content = INDEX_PATH.read_text(encoding="utf-8")
+    except OSError:
+        log.exception("index.html could not be read")
+        raise AppError(500, "frontend_missing", "The frontend file is missing from the deployment.")
+    return html_response(content)
+
+
+@app.get("/favicon.ico")
+async def favicon(request: Request):
+    return html_response("", status=204)
+
 
 # ---------------------------------------------------------------------------
 # Drive listing, search, metadata routes
@@ -1483,34 +1589,125 @@ async def api_preview(request: Request):
     return stream_response(_iter_response(response), media_type=mime, headers=headers)
 
 
-def _unique_zip_name(name: str, used: set[str]) -> str:
+def _safe_zip_component(name: Any) -> str:
     try:
-        clean = sanitize_name(name)
+        return sanitize_name(name)
     except AppError:
-        clean = "file"
-    candidate = clean
+        return "item"
+
+
+def _unique_zip_path(path: str, used: set[str]) -> str:
+    """Return ``path``, adding "(2)", "(3)"… before the extension on a clash."""
+    candidate = path
     counter = 2
     while candidate.casefold() in used:
-        stem, dot, suffix = clean.rpartition(".")
-        candidate = f"{stem} ({counter}).{suffix}" if dot and stem else f"{clean} ({counter})"
+        directory, _, name = path.rpartition("/")
+        if not name:
+            # Directory entry such as "Folder/": rename its last segment.
+            parent, _, last = directory.rpartition("/")
+            renamed = f"{last or 'folder'} ({counter})"
+            candidate = f"{parent}/{renamed}/" if parent else f"{renamed}/"
+        else:
+            stem, dot, suffix = name.rpartition(".")
+            if dot and stem:
+                renamed = f"{stem} ({counter}).{suffix}"
+            else:
+                renamed = f"{name} ({counter})"
+            candidate = f"{directory}/{renamed}" if directory else renamed
         counter += 1
     used.add(candidate.casefold())
     return candidate
 
 
-def _build_zip_sync(metas: list[dict[str, Any]], token: str) -> Any:
+def _zip_size(meta: dict[str, Any]) -> int:
+    try:
+        value = int(meta.get("size") or 0)
+    except (TypeError, ValueError):
+        return 0
+    return value if value > 0 else 0
+
+
+def _add_zip_file(
+    arcname: str,
+    meta: dict[str, Any],
+    entries: list[tuple[str, dict[str, Any] | None]],
+    used: set[str],
+    state: dict[str, int],
+) -> None:
+    if state["files"] >= ZIP_MAX_FILES:
+        raise AppError(
+            413, "zip_too_large",
+            f"A single ZIP can contain at most {ZIP_MAX_FILES} files. Download it in smaller parts.",
+        )
+    state["bytes"] += _zip_size(meta)
+    if state["bytes"] > ZIP_MAX_BYTES:
+        raise AppError(
+            413, "zip_too_large",
+            "The selection is larger than 250 MB for one ZIP. Download it in smaller parts.",
+        )
+    state["files"] += 1
+    entries.append((_unique_zip_path(arcname, used), meta))
+
+
+async def _walk_zip_folder(
+    folder_id: str,
+    *,
+    base: str,
+    label: str,
+    depth: int,
+    entries: list[tuple[str, dict[str, Any] | None]],
+    used: set[str],
+    state: dict[str, int],
+) -> None:
+    """Recursively collect a folder's files, preserving their relative paths.
+
+    ``base`` is the archive path prefix for the folder's contents. A selected
+    single folder passes ``""`` so its contents sit at the ZIP root; a folder
+    inside a multi-selection passes ``"FolderName/"``.
+    """
+    if depth > ZIP_MAX_DEPTH:
+        raise AppError(413, "zip_too_deep", "A folder is nested too deeply for one ZIP.")
+    children = await _list_children(folder_id)
+    if not children:
+        directory = (base or label).rstrip("/") + "/"
+        entries.append((_unique_zip_path(directory, used), None))
+        return
+    for child in children:
+        child_id = str(child.get("id") or "")
+        if not child_id:
+            continue
+        name = _safe_zip_component(child.get("name") or "item")
+        path = base + name
+        if str(child.get("mimeType") or "") == FOLDER_MIME:
+            await _walk_zip_folder(
+                child_id, base=path + "/", label=name, depth=depth + 1,
+                entries=entries, used=used, state=state,
+            )
+        elif _downloadable(child):
+            _add_zip_file(path, child, entries, used, state)
+        else:
+            # Google Docs/Sheets/Slides and shortcuts have no raw bytes.
+            state["skipped"] += 1
+
+
+def _build_zip_sync(entries: list[tuple[str, dict[str, Any] | None]], token: str) -> Any:
     tmp = tempfile.TemporaryFile()
     try:
         with zipfile.ZipFile(tmp, "w", compression=zipfile.ZIP_DEFLATED, allowZip64=True) as archive:
-            used: set[str] = set()
-            for meta in metas:
+            for arcname, meta in entries:
+                if meta is None:
+                    info = zipfile.ZipInfo(arcname)
+                    info.create_system = 3
+                    info.external_attr = (0o40755 << 16) | 0x10
+                    info.compress_type = zipfile.ZIP_STORED
+                    archive.writestr(info, b"")
+                    continue
                 file_id = str(meta.get("id") or "")
-                name = _unique_zip_name(str(meta.get("name") or "file"), used)
                 url = f"{DRIVE_API}/files/{urllib.parse.quote(file_id, safe='')}?alt=media&supportsAllDrives=true"
                 request = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}", "Accept": "*/*"})
                 try:
                     with urllib.request.urlopen(request, timeout=120) as response:
-                        with archive.open(name, "w") as target:
+                        with archive.open(arcname, "w") as target:
                             shutil.copyfileobj(response, target, 64 * 1024)
                 except urllib.error.HTTPError as exc:
                     body = exc.read() if hasattr(exc, "read") else b""
@@ -1545,28 +1742,55 @@ async def api_download_zip(request: Request):
     require_csrf(request, session)
     data = await read_json(request)
     ids = data.get("ids")
-    if not isinstance(ids, list) or not ids or len(ids) > 100:
-        raise AppError(400, "bad_ids", "Select between 1 and 100 files.")
+    if not isinstance(ids, list) or not ids or len(ids) > ZIP_MAX_SELECTION:
+        raise AppError(400, "bad_ids", f"Select between 1 and {ZIP_MAX_SELECTION} items.")
     clean_ids = list(dict.fromkeys(validate_file_id(value) for value in ids))
     metas: list[dict[str, Any]] = []
-    total = 0
     for file_id in clean_ids:
-        meta = await assert_in_root(file_id)
-        if not _downloadable(meta):
-            raise AppError(400, "not_downloadable", "The selection contains an item that cannot be downloaded.")
-        try:
-            total += int(meta.get("size") or 0)
-        except (TypeError, ValueError):
-            pass
-        metas.append(meta)
-    if total > 250 * 1024 * 1024:
-        raise AppError(413, "zip_too_large", "The selected files are too large for one ZIP. Download them individually.")
+        # Every selected item must live inside the configured app folder.
+        metas.append(await assert_in_root(file_id))
+
+    entries: list[tuple[str, dict[str, Any] | None]] = []
+    used: set[str] = set()
+    state = {"files": 0, "bytes": 0, "skipped": 0}
+    single_folder = len(metas) == 1 and str(metas[0].get("mimeType") or "") == FOLDER_MIME
+
+    for meta in metas:
+        name = _safe_zip_component(meta.get("name") or "item")
+        if str(meta.get("mimeType") or "") == FOLDER_MIME:
+            folder_id = str(meta.get("id") or "")
+            await _walk_zip_folder(
+                folder_id,
+                base="" if single_folder else name + "/",
+                label=name,
+                depth=1,
+                entries=entries,
+                used=used,
+                state=state,
+            )
+        elif _downloadable(meta):
+            _add_zip_file(name, meta, entries, used, state)
+        else:
+            state["skipped"] += 1
+
+    if not entries:
+        raise AppError(
+            400, "empty_zip",
+            "The selection is empty or contains only Google Docs and shortcuts, which cannot be downloaded.",
+        )
+
     token = await get_access_token()
-    tmp, size = await asyncio.to_thread(_build_zip_sync, metas, token)
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M")
+    tmp, size = await asyncio.to_thread(_build_zip_sync, entries, token)
+    if single_folder:
+        filename = f"{_safe_zip_component(metas[0].get('name') or 'folder')}.zip"
+    else:
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M")
+        filename = f"DriveDesk-{stamp}.zip"
     headers = {
-        "Content-Disposition": f'attachment; filename="DriveDesk-{stamp}.zip"',
+        "Content-Disposition": _content_disposition("attachment", filename),
         "Content-Length": str(size),
+        "X-DriveDesk-Zip-Files": str(state["files"]),
+        "X-DriveDesk-Zip-Skipped": str(state["skipped"]),
     }
     return stream_response(_iter_file(tmp), media_type="application/zip", headers=headers)
 
@@ -1786,7 +2010,7 @@ async def api_health(request: Request):
         "configured": {
             "signin": PASSWORD_HASH_PARSED is not None and len(SESSION_SECRET) >= 32,
             "drive": all((GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REFRESH_TOKEN)),
-        }
+        },
     })
 
 
