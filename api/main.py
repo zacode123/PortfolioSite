@@ -1,3 +1,71 @@
+"""
+DriveDesk - a single-user Google Drive file manager.
+
+Environment variables (set these in Vercel Project Settings -> Environment Variables):
+
+  APP_USERNAME               optional, defaults to "zacode123zahid"
+  APP_PASSWORD_HASH          required, scrypt hash of the single user's password
+                             (generate locally with the command below)
+  SESSION_SECRET             required, 32+ random bytes; generate with the command below
+  COOKIE_SECURE              optional, "true" by default; set "false" only for local HTTP
+  APP_ORIGIN                 optional, e.g. https://your-project.vercel.app
+  MAX_UPLOAD_BYTES           optional, defaults to 5 GiB
+
+  GOOGLE_CLIENT_ID           required, OAuth 2.0 web client id (Google Cloud Console)
+  GOOGLE_CLIENT_SECRET       required, OAuth 2.0 web client secret (Google Cloud Console)
+  GOOGLE_REFRESH_TOKEN       required, refresh token for scope drive.file
+                             (see "Getting GOOGLE_REFRESH_TOKEN" below)
+  GOOGLE_DRIVE_ROOT_FOLDER_ID optional, id of a folder created/authorized by this app
+  GOOGLE_DRIVE_ROOT_FOLDER_NAME optional, defaults to "DriveDesk" (auto-created)
+
+  GITHUB_USERNAME            optional, defaults to "zacode123"
+  GITHUB_TOKEN               optional but recommended, raises GitHub API rate limit
+                             from 60/hr to 5000/hr (GitHub -> Settings -> Developer
+                             settings -> Personal access tokens)
+
+Where to find each value:
+  * APP_PASSWORD_HASH / SESSION_SECRET: generate locally (commands below). Never
+    commit or send the password itself to the server.
+  * GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET: Google Cloud Console -> APIs & Services
+    -> Credentials -> Create credentials -> OAuth client ID (type "Web application").
+  * GOOGLE_REFRESH_TOKEN: see "Getting GOOGLE_REFRESH_TOKEN" below.
+  * GOOGLE_DRIVE_ROOT_FOLDER_ID: open the folder in Google Drive, copy the id from
+    the URL (https://drive.google.com/drive/folders/<FOLDER_ID>).
+  * GITHUB_TOKEN: GitHub -> Settings -> Developer settings -> Personal access tokens
+    (classic or fine-grained). No scopes needed for public read stats.
+  * APP_ORIGIN: your deployed URL, e.g. https://your-project.vercel.app.
+
+Generate the password hash locally (never send the password to the server):
+  python -c "import hashlib,secrets,base64; p=b'REPLACE_ME'; s=secrets.token_bytes(16); h=hashlib.scrypt(p,salt=s,n=16384,r=8,p=1,dklen=32); print('scrypt$16384$8$1$'+base64.b64encode(s).decode()+'$'+base64.b64encode(h).decode())"
+
+Generate SESSION_SECRET locally:
+  python -c "import secrets; print(secrets.token_urlsafe(48))"
+
+Getting GOOGLE_REFRESH_TOKEN:
+  1. In Google Cloud Console, enable the Google Drive API and configure the OAuth consent screen.
+  2. Create an OAuth client ID of type "Web application" and add
+     https://developers.google.com/oauthplayground as an authorized redirect URI.
+  3. Open https://developers.google.com/oauthplayground, open the gear menu, tick
+     "Use your own OAuth credentials", enter the client id/secret, authorize
+     https://www.googleapis.com/auth/drive.file, exchange the authorization code,
+     and copy the refresh_token value.
+  4. Optionally set GOOGLE_DRIVE_ROOT_FOLDER_ID to an existing folder id created by
+     this app. If omitted, DriveDesk creates or finds GOOGLE_DRIVE_ROOT_FOLDER_NAME
+     directly under My Drive.
+
+Security notes:
+  * The browser never receives Google credentials. All Drive calls happen server-side.
+  * Google OAuth scope is drive.file (least privilege). Google does not offer a
+    folder-scoped OAuth scope; DriveDesk additionally enforces the configured root
+    folder on every operation. Files created outside this app are not visible to
+    drive.file, so the root folder should be created/authorized by DriveDesk.
+  * Sessions are signed HttpOnly cookies. Mutations require a double-submit CSRF
+    token and a same-origin check. Login attempts are rate limited in memory.
+  * This module is a pure FastAPI app: it exports a top-level ``app`` instance,
+    which is what Vercel's FastAPI runtime looks for. requirements.txt pins
+    FastAPI; no ASGI fallback is included.
+"""
+
 from __future__ import annotations
 
 import asyncio
@@ -44,8 +112,16 @@ class AppError(Exception):
         self.headers = headers or {}
 
 
-from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse, Response, StreamingResponse
+try:
+    from fastapi import FastAPI, Request
+    from fastapi.responses import JSONResponse, Response, StreamingResponse
+except Exception as exc:  # pragma: no cover - surfaces in Vercel runtime logs
+    log.error(
+        "FastAPI could not be imported (%s). Ensure requirements.txt at the project "
+        "root lists fastapi and that dependencies were installed.",
+        exc,
+    )
+    raise
 
 
 # ---------------------------------------------------------------------------
@@ -136,7 +212,10 @@ def _parse_password_hash(value: str) -> tuple[int, int, int, bytes, bytes] | Non
 
 PASSWORD_HASH_PARSED = _parse_password_hash(APP_PASSWORD_HASH)
 _DUMMY_SALT = b"drivedesk-invalid-login"
-_DUMMY_DIGEST = hashlib.scrypt(b"invalid-password", salt=_DUMMY_SALT, n=16384, r=8, p=1, dklen=32)
+try:
+    _DUMMY_DIGEST = hashlib.scrypt(b"invalid-password", salt=_DUMMY_SALT, n=16384, r=8, p=1, dklen=32)
+except (AttributeError, ValueError, OSError):  # platform without OpenSSL scrypt
+    _DUMMY_DIGEST = hashlib.sha256(b"drivedesk-invalid-password").digest()
 _DUMMY_HASH = (16384, 8, 1, _DUMMY_SALT, _DUMMY_DIGEST)
 
 CONFIG_ERRORS: list[str] = []
@@ -510,7 +589,7 @@ def _require_google_config() -> None:
         ("GOOGLE_REFRESH_TOKEN", GOOGLE_REFRESH_TOKEN),
     ) if not value]
     if missing:
-        raise AppError(503, "not_configured", "Google Drive is not configured on the server yet.")
+        raise AppError(503, "not_configured", "Google Drive is not configured on the server yet. Missing: " + ", ".join(missing) + ".")
 
 
 def _google_http_sync(method: str, url: str, headers: dict[str, str], data: bytes | None, timeout: int) -> tuple[int, dict[str, str], bytes]:
@@ -1105,8 +1184,13 @@ async def api_telemetry(request: Request):
 
 @app.post("/api/login")
 async def api_login(request: Request):
-    if PASSWORD_HASH_PARSED is None or len(SESSION_SECRET) < 32:
-        raise AppError(503, "not_configured", "Sign-in is not configured on the server yet.")
+    problems: list[str] = []
+    if PASSWORD_HASH_PARSED is None:
+        problems.append("APP_PASSWORD_HASH is missing or malformed")
+    if len(SESSION_SECRET) < 32:
+        problems.append("SESSION_SECRET must be at least 32 bytes")
+    if problems:
+        raise AppError(503, "not_configured", "Sign-in is not configured on the server: " + "; ".join(problems) + ".")
     ip = client_ip(request)
     await check_login_rate(ip)
     require_csrf(request, require_session=False)
@@ -1658,7 +1742,9 @@ def _content_security_policy() -> str:
         for match in re.finditer(r"<style(?:\s[^>]*)?>(.*?)</style>", html, re.DOTALL | re.IGNORECASE):
             if match.group(1).strip():
                 style_hashes.append(_inline_hash(match.group(1)))
-    except OSError:
+    except Exception:
+        # Never let CSP hash generation take down a request; a missing or
+        # non-text index.html simply yields a hash-less policy.
         pass
     script_src = " ".join(["'self'"] + script_hashes)
     style_src = " ".join(["'self'"] + style_hashes)
@@ -1709,7 +1795,14 @@ def add_security_headers(response: Any, path: str) -> None:
 
 @app.get("/api/health")
 async def api_health(request: Request):
-    return json_response({"ok": True, "status": "healthy"})
+    return json_response({
+        "ok": True,
+        "status": "healthy",
+        "configured": {
+            "signin": PASSWORD_HASH_PARSED is not None and len(SESSION_SECRET) >= 32,
+            "drive": all((GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REFRESH_TOKEN)),
+        },
+    })
 
 
 @app.get("/api/github/stats")
@@ -1731,7 +1824,10 @@ async def security_middleware(request: Request, call_next):
     except Exception:
         log.exception("unhandled request error")
         response = json_response({"error": {"code": "internal_error", "message": "The server could not complete that request."}}, status=500)
-    add_security_headers(response, request.url.path)
+    try:
+        add_security_headers(response, request.url.path)
+    except Exception:
+        log.exception("failed to apply security headers")
     return response
 
 
