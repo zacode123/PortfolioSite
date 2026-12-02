@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#eef3ff" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0b1020" media="(prefers-color-scheme: dark)">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; font-src 'self'; style-src 'self' 'sha256-GpOyCVZKWg9T9hdnGnDmkQKeWfmONOdynB/o+qip3RA='; script-src 'self' 'sha256-pIjPHHsLjSJT7M4wCTNNP+AvCU+BFHOW14fOMEiOgvM='; worker-src 'none'; manifest-src 'self'; require-trusted-types-for 'script'; trusted-types 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; font-src 'self'; style-src 'self' 'sha256-nDG3IGSbjuDz1dmxu0sTLmI6DwMbhQ+v2ns48R1TY3E='; script-src 'self' 'sha256-jes6tC1Q/JLKUXb9t+kWhVY6h2MVCiu87JpmfGvUYlE='; worker-src 'none'; manifest-src 'self'; require-trusted-types-for 'script'; trusted-types 'none'">
   <meta name="referrer" content="no-referrer">
   <title>DriveDesk — Personal Drive</title>
   <style>
@@ -482,6 +482,7 @@
       text-align: left; cursor: pointer; border-radius: 10px;
     }
     .file-icon {
+      position: relative;
       width: 38px; height: 38px; border-radius: 12px;
       display: grid; place-items: center;
       background: var(--glass-soft);
@@ -498,6 +499,39 @@
     .file-icon.is-code { color: #2f7de1; background: color-mix(in srgb, #2f7de1 12%, var(--glass-soft)); }
     .file-icon.is-sheet { color: #159c5b; background: color-mix(in srgb, #159c5b 12%, var(--glass-soft)); }
     .file-icon.is-doc { color: #4b6bfb; background: color-mix(in srgb, #4b6bfb 12%, var(--glass-soft)); }
+    .file-icon.is-html { color: #e34f26; background: color-mix(in srgb, #e34f26 13%, var(--glass-soft)); }
+    .file-icon.is-css { color: #2965f1; background: color-mix(in srgb, #2965f1 13%, var(--glass-soft)); }
+    .file-icon.is-js { color: #c79a00; background: color-mix(in srgb, #f7df1e 20%, var(--glass-soft)); }
+    .file-icon.is-ts { color: #3178c6; background: color-mix(in srgb, #3178c6 13%, var(--glass-soft)); }
+    .file-icon.is-py { color: #3572a5; background: color-mix(in srgb, #3572a5 13%, var(--glass-soft)); }
+    .file-icon.is-sh { color: #2e9e44; background: color-mix(in srgb, #2e9e44 13%, var(--glass-soft)); }
+    .file-icon.is-pdf { color: #d93025; background: color-mix(in srgb, #d93025 12%, var(--glass-soft)); }
+    .file-icon.is-word { color: #2b579a; background: color-mix(in srgb, #2b579a 12%, var(--glass-soft)); }
+    .file-icon.is-excel { color: #217346; background: color-mix(in srgb, #217346 12%, var(--glass-soft)); }
+    .file-icon.is-ppt { color: #c43e1c; background: color-mix(in srgb, #c43e1c 12%, var(--glass-soft)); }
+    .file-icon.is-json { color: #8a6d00; background: color-mix(in srgb, #d4a900 14%, var(--glass-soft)); }
+    .file-icon.is-md { color: #5c6bc0; background: color-mix(in srgb, #5c6bc0 12%, var(--glass-soft)); }
+    .file-icon.is-text { color: #5f6b7a; background: color-mix(in srgb, #6b7785 12%, var(--glass-soft)); }
+    .file-icon.is-gdoc { color: #1a73e8; background: color-mix(in srgb, #1a73e8 12%, var(--glass-soft)); }
+    .file-icon.is-gsheet { color: #0f9d58; background: color-mix(in srgb, #0f9d58 12%, var(--glass-soft)); }
+    .file-icon.is-gslide { color: #f4b400; background: color-mix(in srgb, #f4b400 16%, var(--glass-soft)); }
+    .file-icon.is-link { color: #0b8fa8; background: color-mix(in srgb, #0b8fa8 12%, var(--glass-soft)); }
+    .file-icon.is-exe { color: #7b4dff; background: color-mix(in srgb, #7b4dff 12%, var(--glass-soft)); }
+    .file-icon.is-font { color: #b1488a; background: color-mix(in srgb, #b1488a 12%, var(--glass-soft)); }
+    .file-icon.is-db { color: #00758f; background: color-mix(in srgb, #00758f 12%, var(--glass-soft)); }
+    .file-badge {
+      position: absolute; right: -5px; bottom: -5px;
+      min-width: 13px; padding: 2px 3px;
+      border-radius: 5px;
+      border: 1px solid var(--line-2);
+      background: var(--panel, var(--glass-strong));
+      color: inherit;
+      font-size: 7px; font-weight: 800; letter-spacing: 0.02em; line-height: 1;
+      text-align: center; text-transform: uppercase;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+      pointer-events: none;
+    }
+    .file-card .file-badge { font-size: 8px; min-width: 15px; padding: 2px 4px; right: -6px; bottom: -6px; }
     .file-name-wrap { min-width: 0; display: grid; gap: 2px; }
     .file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; font-size: 0.91rem; }
     .file-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font-size: 0.72rem; display: none; }
@@ -601,6 +635,41 @@
     .upload-item.is-done .upload-pct { color: var(--ok); }
     .upload-item.is-failed .upload-pct { color: var(--danger); }
     .upload-item.is-canceled { opacity: 0.65; }
+    .upload-item.is-checking { border-color: color-mix(in srgb, var(--accent) 30%, transparent); }
+    .upload-item.is-checking .upload-pct { color: var(--accent); }
+    .upload-item.is-skipped { opacity: 0.78; }
+    .upload-item.is-skipped .upload-pct { color: var(--muted); }
+    .upload-item.is-needs-file { border-color: color-mix(in srgb, var(--warning) 35%, transparent); }
+    .upload-item.is-needs-file .upload-pct { color: var(--warning); }
+    .upload-notice {
+      display: grid; gap: 7px; padding: 9px 10px; border-radius: 13px;
+      background: color-mix(in srgb, var(--accent) 9%, transparent);
+      border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+      font-size: 0.74rem; color: var(--muted);
+    }
+    .upload-notice-actions { display: flex; flex-wrap: wrap; gap: 5px 10px; }
+    .upload-notice-actions .text-btn { font-size: 0.74rem; }
+    .upload-batch {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 0.7rem; color: var(--faint); font-variant-numeric: tabular-nums;
+    }
+    .upload-batch progress { flex: 1; height: 5px; }
+    .upload-batch span { white-space: nowrap; }
+    .upload-more { justify-self: start; font-size: 0.74rem; }
+    .upload-fab {
+      position: fixed; right: 16px; bottom: 16px; z-index: 39;
+      display: inline-flex; align-items: center; gap: 7px;
+      min-height: 42px; padding: 0 14px; border-radius: 999px;
+      cursor: pointer; color: var(--ink); font: inherit; font-size: 0.8rem; font-weight: 650;
+      box-shadow: 0 16px 40px rgba(6, 10, 22, 0.24);
+    }
+    .upload-fab svg { width: 17px; height: 17px; }
+    .upload-fab span {
+      min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px;
+      display: inline-grid; place-items: center;
+      background: var(--accent); color: var(--accent-ink);
+      font-size: 0.68rem; font-variant-numeric: tabular-nums;
+    }
 
     progress {
       appearance: none; -webkit-appearance: none;
@@ -775,6 +844,7 @@
       .file-actions { gap: 0; }
       .file-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .upload-tray { right: 8px; bottom: 8px; width: calc(100vw - 16px); max-height: 46vh; }
+      .upload-fab { right: 8px; bottom: 8px; }
       .toasts { bottom: 10px; }
       .selection-bar { gap: 7px; }
       .selection-actions { width: 100%; margin-left: 0; }
@@ -1216,8 +1286,27 @@
         <svg aria-hidden="true"><use href="#i-x"></use></svg>
       </button>
     </div>
+    <div id="upload-notice" class="upload-notice" hidden>
+      <span id="upload-notice-text"></span>
+      <div class="upload-notice-actions">
+        <button id="upload-resume-files" class="text-btn" type="button" hidden>Re-select files</button>
+        <button id="upload-resume-folder" class="text-btn" type="button" hidden>Select folder</button>
+        <button id="upload-retry" class="text-btn" type="button" hidden>Retry failed</button>
+        <button id="upload-cancel-queued" class="text-btn" type="button" hidden>Cancel queued</button>
+      </div>
+    </div>
+    <div class="upload-batch">
+      <progress id="upload-batch-bar" max="100" value="0"></progress>
+      <span id="upload-batch-text"></span>
+    </div>
     <div id="upload-list"></div>
+    <button id="upload-more" class="text-btn upload-more" type="button" hidden>Show more</button>
   </section>
+
+  <button id="upload-fab" class="upload-fab glass" type="button" aria-label="Show uploads" title="Show uploads" hidden>
+    <svg aria-hidden="true"><use href="#i-upload"></use></svg>
+    <span id="upload-fab-count">0</span>
+  </button>
 
   <div id="toasts" class="toasts" aria-live="polite" aria-atomic="false"></div>
 
@@ -1231,6 +1320,8 @@
 
   <input id="file-input" type="file" multiple hidden>
   <input id="folder-input" type="file" webkitdirectory directory multiple hidden>
+  <input id="upload-resume-files-input" type="file" multiple hidden>
+  <input id="upload-resume-folder-input" type="file" webkitdirectory directory multiple hidden>
 
   <template id="tpl-row">
     <div class="file-row" role="row">
@@ -1335,6 +1426,7 @@
     <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></symbol>
     <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 21 20H3L12 4Z"/><path d="M12 9v5M12 17.5v.1"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M9.2 14.8 14.8 9.2"/><path d="M7.3 17.4H6.5a3.9 3.9 0 0 1 0-7.8h2.3"/><path d="M16.7 6.6h.8a3.9 3.9 0 0 1 0 7.8h-2.3"/></symbol>
     <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5 20 6v5.5c0 4.3-3.2 7.4-8 9-4.8-1.6-8-4.7-8-9V6l8-2.5Z"/><path d="m8.8 12 2.1 2.1 4.3-4.3"/></symbol>
   </svg>
 
@@ -1361,6 +1453,29 @@
         uploads: [],
         uploadQueue: [],
         activeUploads: 0,
+        uploadOrder: 0,
+        uploadPaused: "",
+        uploadPausedText: "",
+        uploadDirty: new Set(),
+        uploadPersistTimer: 0,
+        uploadRenderLimit: 8,
+        uploadStorageMode: "",
+        uploadDb: null,
+        uploadDbPromise: null,
+        uploadBlobBudget: 256 * 1024 * 1024,
+        uploadBlobBudgetReady: false,
+        uploadPersistedBytes: 0,
+        uploadBlobChain: Promise.resolve(),
+        uploadLeader: false,
+        uploadLeaderKnown: false,
+        uploadLeaderPending: false,
+        uploadLeaderRelease: null,
+        uploadLeaderTimer: 0,
+        uploadRestoreStarted: false,
+        uploadRestored: false,
+        uploadTabId: "",
+        uploadWakeLock: null,
+        uploadWakePending: false,
         pendingDelete: null,
         pendingRename: null,
         previewItem: null,
@@ -1484,6 +1599,19 @@
         uploadList: $("upload-list"),
         uploadClear: $("upload-clear"),
         uploadClose: $("upload-close"),
+        uploadNotice: $("upload-notice"),
+        uploadNoticeText: $("upload-notice-text"),
+        uploadResumeFiles: $("upload-resume-files"),
+        uploadResumeFolder: $("upload-resume-folder"),
+        uploadRetry: $("upload-retry"),
+        uploadCancelQueued: $("upload-cancel-queued"),
+        uploadBatchBar: $("upload-batch-bar"),
+        uploadBatchText: $("upload-batch-text"),
+        uploadMore: $("upload-more"),
+        uploadFab: $("upload-fab"),
+        uploadFabCount: $("upload-fab-count"),
+        uploadResumeFilesInput: $("upload-resume-files-input"),
+        uploadResumeFolderInput: $("upload-resume-folder-input"),
         selectAll: $("select-all"),
         toasts: $("toasts"),
         dropOverlay: $("drop-overlay"),
@@ -1498,6 +1626,7 @@
       els.loginSubmitLabel = els.loginSubmit ? els.loginSubmit.querySelector("span") : null;
       let telemetryTimer = 0;
       let autoRefreshTimer = 0;
+      let sessionKeepAliveTimer = 0;
 
       const ICONS = {
         folder: "i-folder",
@@ -1509,7 +1638,139 @@
         sheet: "i-sheet",
         doc: "i-doc",
         file: "i-file",
+        link: "i-link",
       };
+
+      const FILE_TYPES = {
+        html: ["html", "HTML", "HTML"],
+        htm: ["html", "HTML", "HTML"],
+        xhtml: ["html", "HTML", "HTML"],
+        css: ["css", "CSS", "CSS"],
+        scss: ["css", "CSS", "Sass"],
+        sass: ["css", "CSS", "Sass"],
+        less: ["css", "CSS", "Less"],
+        js: ["js", "JS", "JavaScript"],
+        mjs: ["js", "JS", "JavaScript"],
+        cjs: ["js", "JS", "JavaScript"],
+        jsx: ["js", "JSX", "React"],
+        ts: ["ts", "TS", "TypeScript"],
+        tsx: ["ts", "TSX", "TypeScript"],
+        py: ["py", "PY", "Python"],
+        pyw: ["py", "PY", "Python"],
+        ipynb: ["py", "NB", "Notebook"],
+        sh: ["sh", "SH", "Shell"],
+        bash: ["sh", "SH", "Bash"],
+        zsh: ["sh", "SH", "Zsh"],
+        fish: ["sh", "SH", "Fish"],
+        pdf: ["pdf", "PDF", "PDF"],
+        doc: ["word", "DOC", "Word"],
+        docx: ["word", "DOCX", "Word"],
+        odt: ["word", "ODT", "Word"],
+        rtf: ["word", "RTF", "Rich text"],
+        xls: ["excel", "XLS", "Excel"],
+        xlsx: ["excel", "XLSX", "Excel"],
+        ods: ["excel", "ODS", "Spreadsheet"],
+        csv: ["excel", "CSV", "CSV"],
+        ppt: ["ppt", "PPT", "PowerPoint"],
+        pptx: ["ppt", "PPTX", "PowerPoint"],
+        odp: ["ppt", "ODP", "Slides"],
+        json: ["json", "JSON", "JSON"],
+        jsonc: ["json", "JSON", "JSON"],
+        md: ["md", "MD", "Markdown"],
+        markdown: ["md", "MD", "Markdown"],
+        txt: ["text", "TXT", "Text"],
+        log: ["text", "LOG", "Log"],
+        sql: ["db", "SQL", "SQL"],
+        db: ["db", "DB", "Database"],
+        sqlite: ["db", "DB", "Database"],
+        sqlite3: ["db", "DB", "Database"],
+        ttf: ["font", "TTF", "Font"],
+        otf: ["font", "OTF", "Font"],
+        woff: ["font", "WOFF", "Font"],
+        woff2: ["font", "WOFF2", "Font"],
+        zip: ["archive", "ZIP", "Archive"],
+        rar: ["archive", "RAR", "Archive"],
+        "7z": ["archive", "7Z", "Archive"],
+        tar: ["archive", "TAR", "Archive"],
+        gz: ["archive", "GZ", "Archive"],
+        bz2: ["archive", "BZ2", "Archive"],
+        xz: ["archive", "XZ", "Archive"],
+        iso: ["archive", "ISO", "Disc image"],
+        exe: ["exe", "EXE", "Executable"],
+        msi: ["exe", "MSI", "Installer"],
+        apk: ["exe", "APK", "Android app"],
+        dmg: ["exe", "DMG", "Disk image"],
+        deb: ["exe", "DEB", "Package"],
+        rpm: ["exe", "RPM", "Package"],
+        bin: ["exe", "BIN", "Binary"],
+        wasm: ["code", "WASM", "WebAssembly"],
+        c: ["code", "C", "C"],
+        h: ["code", "H", "C header"],
+        cpp: ["code", "C++", "C++"],
+        cc: ["code", "C++", "C++"],
+        hpp: ["code", "H++", "C++ header"],
+        java: ["code", "JAVA", "Java"],
+        kt: ["code", "KT", "Kotlin"],
+        kts: ["code", "KT", "Kotlin"],
+        go: ["code", "GO", "Go"],
+        rs: ["code", "RS", "Rust"],
+        rb: ["code", "RB", "Ruby"],
+        php: ["code", "PHP", "PHP"],
+        swift: ["code", "SWIFT", "Swift"],
+        cs: ["code", "C#", "C#"],
+        lua: ["code", "LUA", "Lua"],
+        pl: ["code", "PL", "Perl"],
+        r: ["code", "R", "R"],
+        dart: ["code", "DART", "Dart"],
+        vue: ["code", "VUE", "Vue"],
+        svelte: ["code", "SVELTE", "Svelte"],
+        png: ["image", "PNG", "Image"],
+        jpg: ["image", "JPG", "Image"],
+        jpeg: ["image", "JPG", "Image"],
+        gif: ["image", "GIF", "Image"],
+        webp: ["image", "WEBP", "Image"],
+        avif: ["image", "AVIF", "Image"],
+        bmp: ["image", "BMP", "Image"],
+        heic: ["image", "HEIC", "Image"],
+        svg: ["image", "SVG", "SVG"],
+        mp4: ["video", "MP4", "Video"],
+        m4v: ["video", "M4V", "Video"],
+        mov: ["video", "MOV", "Video"],
+        webm: ["video", "WEBM", "Video"],
+        mkv: ["video", "MKV", "Video"],
+        avi: ["video", "AVI", "Video"],
+        mp3: ["audio", "MP3", "Audio"],
+        wav: ["audio", "WAV", "Audio"],
+        m4a: ["audio", "M4A", "Audio"],
+        flac: ["audio", "FLAC", "Audio"],
+        ogg: ["audio", "OGG", "Audio"],
+        opus: ["audio", "OPUS", "Audio"],
+      };
+
+      const FILE_MIME_TYPES = [
+        ["application/pdf", "pdf", "PDF", "PDF"],
+        ["application/msword", "word", "DOC", "Word"],
+        ["application/vnd.openxmlformats-officedocument.wordprocessingml", "word", "DOCX", "Word"],
+        ["application/vnd.ms-excel", "excel", "XLS", "Excel"],
+        ["application/vnd.openxmlformats-officedocument.spreadsheetml", "excel", "XLSX", "Excel"],
+        ["application/vnd.ms-powerpoint", "ppt", "PPT", "PowerPoint"],
+        ["application/vnd.openxmlformats-officedocument.presentationml", "ppt", "PPTX", "PowerPoint"],
+        ["application/json", "json", "JSON", "JSON"],
+        ["application/zip", "archive", "ZIP", "Archive"],
+        ["application/x-rar", "archive", "RAR", "Archive"],
+        ["application/x-7z", "archive", "7Z", "Archive"],
+        ["application/x-tar", "archive", "TAR", "Archive"],
+        ["text/html", "html", "HTML", "HTML"],
+        ["text/css", "css", "CSS", "CSS"],
+        ["text/javascript", "js", "JS", "JavaScript"],
+        ["application/javascript", "js", "JS", "JavaScript"],
+        ["text/markdown", "md", "MD", "Markdown"],
+        ["text/plain", "text", "TXT", "Text"],
+        ["text/csv", "excel", "CSV", "CSV"],
+        ["image/", "image", "", "Image"],
+        ["video/", "video", "", "Video"],
+        ["audio/", "audio", "", "Audio"],
+      ];
 
       function show(el) { if (el) el.hidden = false; }
       function hide(el) { if (el) el.hidden = true; }
@@ -1528,18 +1789,76 @@
 
       function csrfToken() { return state.csrf || getCookie("dd_csrf") || ""; }
 
-      function iconFor(item) {
-        if (item.isFolder) return "folder";
+      function fileVisual(item) {
+        if (item.isFolder) {
+          return { kind: "folder", icon: ICONS.folder, badge: "", label: "Folder" };
+        }
         const mime = String(item.mimeType || "").toLowerCase();
-        const ext = String(item.extension || "").toLowerCase();
-        if (mime.startsWith("image/")) return "image";
-        if (mime.startsWith("video/")) return "video";
-        if (mime.startsWith("audio/")) return "audio";
-        if (mime.includes("zip") || mime.includes("compressed") || [".zip", ".rar", ".7z", ".tar", ".gz"].includes(ext)) return "archive";
-        if (mime.includes("spreadsheet") || mime.includes("csv") || [".csv", ".xls", ".xlsx", ".ods"].includes(ext)) return "sheet";
-        if (mime.includes("pdf") || mime.includes("word") || mime.includes("text") || [".pdf", ".doc", ".docx", ".txt", ".md", ".rtf"].includes(ext)) return "doc";
-        if (["js", "ts", "jsx", "tsx", "css", "html", "json", "py", "go", "rs", "java", "c", "cpp", "sh"].includes(ext.replace(".", ""))) return "code";
-        return "file";
+        if (mime === "application/vnd.google-apps.document") {
+          return { kind: "gdoc", icon: ICONS.doc, badge: "GDOC", label: "Google Doc" };
+        }
+        if (mime === "application/vnd.google-apps.spreadsheet") {
+          return { kind: "gsheet", icon: ICONS.sheet, badge: "GSHEET", label: "Google Sheet" };
+        }
+        if (mime === "application/vnd.google-apps.presentation") {
+          return { kind: "gslide", icon: ICONS.doc, badge: "GSLIDE", label: "Google Slides" };
+        }
+        if (mime === "application/vnd.google-apps.shortcut" || item.isShortcut) {
+          return { kind: "link", icon: ICONS.link, badge: "LINK", label: "Shortcut" };
+        }
+        let name = String(item.name || "");
+        let ext = String(item.extension || "").toLowerCase().replace(/^\./, "");
+        if (!ext) {
+          const match = /\.([A-Za-z0-9]{1,12})$/.exec(name);
+          ext = match ? match[1].toLowerCase() : "";
+        }
+        const known = FILE_TYPES[ext];
+        if (known) {
+          return { kind: known[0], icon: ICONS[known[0]] || ICONS.file, badge: known[1], label: known[2] };
+        }
+        for (const rule of FILE_MIME_TYPES) {
+          if (mime.startsWith(rule[0])) {
+            return {
+              kind: rule[1],
+              icon: ICONS[rule[1]] || ICONS.file,
+              badge: rule[2] || (ext ? ext.slice(0, 4).toUpperCase() : ""),
+              label: rule[3],
+            };
+          }
+        }
+        if (mime.startsWith("image/")) {
+          return { kind: "image", icon: ICONS.image, badge: ext ? ext.slice(0, 4).toUpperCase() : "IMG", label: "Image" };
+        }
+        if (mime.startsWith("video/")) {
+          return { kind: "video", icon: ICONS.video, badge: ext ? ext.slice(0, 4).toUpperCase() : "VID", label: "Video" };
+        }
+        if (mime.startsWith("audio/")) {
+          return { kind: "audio", icon: ICONS.audio, badge: ext ? ext.slice(0, 4).toUpperCase() : "AUD", label: "Audio" };
+        }
+        if (mime.startsWith("font/") || mime.includes("font")) {
+          return { kind: "font", icon: ICONS.file, badge: "FONT", label: "Font" };
+        }
+        if (mime.includes("sqlite")) {
+          return { kind: "db", icon: ICONS.file, badge: "DB", label: "Database" };
+        }
+        if (mime.includes("x-msdownload") || mime.includes("android.package")) {
+          return { kind: "exe", icon: ICONS.file, badge: ext ? ext.slice(0, 4).toUpperCase() : "APP", label: "Application" };
+        }
+        if (!ext && name.toLowerCase() === "dockerfile") {
+          return { kind: "text", icon: ICONS.file, badge: "DOCKER", label: "Dockerfile" };
+        }
+        if (!ext && name.toLowerCase() === "makefile") {
+          return { kind: "text", icon: ICONS.file, badge: "MAKE", label: "Makefile" };
+        }
+        if (!ext && name.startsWith(".")) {
+          return { kind: "text", icon: ICONS.file, badge: name.slice(1, 5).toUpperCase() || "ENV", label: "Config" };
+        }
+        return {
+          kind: "file",
+          icon: ICONS.file,
+          badge: ext ? ext.slice(0, 4).toUpperCase() : "",
+          label: ext ? ext.toUpperCase() : "File",
+        };
       }
 
       function formatBytes(value) {
@@ -1654,16 +1973,12 @@
         state.rootId = null;
         state.nextPageToken = null;
         state.search = "";
-        state.uploads.forEach((entry) => {
-          if (entry.controller) entry.controller.abort();
-        });
-        state.uploads = [];
-        state.uploadQueue = [];
-        state.activeUploads = 0;
+        pauseUploads("auth", "Sign in again to resume your saved uploads.");
         if (els.uploadList) els.uploadList.replaceChildren();
         [els.folderDialog, els.renameDialog, els.deleteDialog, els.previewDialog, els.telemetryDialog].forEach(closeDialog);
         hide(els.appView);
         hide(els.uploadTray);
+        hide(els.uploadFab);
         show(els.loginView);
         hide(els.boot);
         setText(els.loginError, message || "");
@@ -1683,6 +1998,23 @@
         hide(els.boot);
         setText(els.userName, state.username || "Account");
         startAutoRefresh();
+        if (state.uploadPaused === "auth") {
+          state.uploadPaused = "";
+          state.uploadPausedText = "";
+        }
+        if (state.uploadPaused === "offline" && navigator.onLine) {
+          state.uploadPaused = "";
+          state.uploadPausedText = "";
+        }
+        if (state.uploads.length) show(els.uploadTray);
+        if (state.uploads.length) renderUploads();
+        initUploadLeadership();
+        if (state.uploadLeaderKnown && state.uploadLeader) {
+          restoreUploads();
+          pumpUploads();
+        }
+        updateUploadSummary();
+        startSessionKeepAlive();
       }
 
       function clearLoginLock() {
@@ -1921,6 +2253,7 @@
             credentials: "same-origin",
             signal: options.signal,
             cache: "no-store",
+            priority: options.priority || (path.startsWith("/uploads/") ? "high" : "auto"),
           });
         } catch (error) {
           if (error && error.name === "AbortError") throw error;
@@ -1953,6 +2286,18 @@
           state.username = data.username || "";
         }
         return data;
+      }
+
+      async function apiUpload(path, options = {}, timeout = 45000) {
+        const controller = new AbortController();
+        const timer = window.setTimeout(() => {
+          try { controller.abort(); } catch (_) { /* ignore */ }
+        }, Math.max(5000, Number(timeout) || 45000));
+        try {
+          return await api(path, { ...options, signal: controller.signal });
+        } finally {
+          window.clearTimeout(timer);
+        }
       }
 
       function setLoading(loading) {
@@ -2118,11 +2463,18 @@
       function buildFileNode(item, template) {
         const node = template.content.firstElementChild.cloneNode(true);
         node.dataset.id = item.id;
-        const kind = iconFor(item);
+        const visual = fileVisual(item);
         const iconWrap = node.querySelector(".file-icon");
         if (iconWrap) {
-          iconWrap.classList.add(`is-${kind}`);
-          setIcon(iconWrap, ICONS[kind]);
+          iconWrap.classList.add(`is-${visual.kind}`);
+          setIcon(iconWrap, visual.icon);
+          if (visual.badge) {
+            const badge = document.createElement("span");
+            badge.className = "file-badge";
+            badge.textContent = visual.badge;
+            badge.setAttribute("aria-hidden", "true");
+            iconWrap.append(badge);
+          }
         }
         const box = node.querySelector(".select-box");
         if (box) {
@@ -2135,7 +2487,7 @@
         setText(name, item.name || "Untitled");
         const path = node.querySelector(".file-path");
         if (path) {
-          const label = item.isFolder ? "Folder" : (item.extension ? item.extension.replace(".", "").toUpperCase() : "");
+          const label = visual.label;
           setText(path, label);
           path.hidden = !label;
         }
@@ -2638,9 +2990,74 @@
         }
       }
 
-      let uploadSeq = 0;
       let batchToastShown = false;
       let refreshTimer = 0;
+      let uploadClientSeq = 0;
+
+      const UPLOAD_DB_NAME = "drivedesk-uploads";
+      const UPLOAD_DB_VERSION = 1;
+      const UPLOAD_STORE_ENTRIES = "entries";
+      const UPLOAD_STORE_BLOBS = "blobs";
+      const UPLOAD_LOCAL_KEY = "dd-upload-queue";
+      const UPLOAD_MAX_FILE_BLOB = 64 * 1024 * 1024;
+      const UPLOAD_BLOB_BUDGET_DEFAULT = 256 * 1024 * 1024;
+      const UPLOAD_BLOB_BUDGET_MAX = 512 * 1024 * 1024;
+      const UPLOAD_CHUNK_TIMEOUT = 120000;
+      const UPLOAD_MAX_ATTEMPTS = 7;
+      const UPLOAD_RENDER_DEFAULT = 8;
+      const UPLOAD_RENDER_STEP = 40;
+      const UPLOAD_LEADER_LOCK = "drivedesk-upload-leader";
+      const UPLOAD_LEADER_KEY = "dd-upload-leader";
+      const UPLOAD_LEADER_MS = 20000;
+      const UPLOAD_CONCURRENCY = 4;
+      const UPLOAD_FOLDER_CONCURRENCY = 2;
+      const UPLOAD_CHUNK_MIN = 256 * 1024;
+      const UPLOAD_CHUNK_MAX = 4 * 1024 * 1024;
+      const UPLOAD_PREFLIGHT_LIMIT = 5000;
+
+      function newUploadUid() {
+        if (window.crypto && typeof window.crypto.randomUUID === "function") {
+          return window.crypto.randomUUID();
+        }
+        uploadClientSeq += 1;
+        return `u${Date.now().toString(36)}${uploadClientSeq.toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+      }
+
+      function uploadByUid(uid) {
+        return state.uploads.find((entry) => entry.uid === uid) || null;
+      }
+
+      function newUploadEntry(file, relativePath) {
+        state.uploadOrder += 1;
+        return {
+          uid: newUploadUid(),
+          order: state.uploadOrder,
+          file,
+          name: file.name || "file",
+          relativePath: String(relativePath || file.name || "file"),
+          size: Number(file.size) || 0,
+          type: String(file.type || "application/octet-stream"),
+          lastModified: Number(file.lastModified) || 0,
+          parentId: state.currentFolderId || state.rootId || "",
+          status: "checking",
+          progress: 0,
+          received: 0,
+          uploadId: "",
+          uploadToken: "",
+          chunkSize: 0,
+          maxChunkSize: UPLOAD_CHUNK_MAX,
+          hasBlob: false,
+          blobSaving: false,
+          controller: null,
+          cancelRequested: false,
+          node: null,
+          detail: "Checking for duplicates…",
+          errorCode: "",
+          skipChecked: false,
+          createdAt: Date.now(),
+          updatedAt: Date.now(),
+        };
+      }
 
       function queueFiles(items) {
         const list = Array.from(items || []).map((value) => {
@@ -2651,211 +3068,1818 @@
           return { file, relativePath: String((file && file.webkitRelativePath) || (file && file.name) || "file") };
         }).filter((value) => value.file && typeof value.file.size === "number");
         if (!list.length) return;
-        list.forEach((value) => {
-          const entry = {
-            uid: `u${++uploadSeq}`,
-            file: value.file,
-            name: value.file.name || "file",
-            relativePath: value.relativePath,
-            size: Number(value.file.size) || 0,
-            status: "queued",
-            progress: 0,
-            received: 0,
-            parentId: state.currentFolderId || state.rootId || "",
-            uploadId: "",
-            chunkSize: 0,
-            controller: null,
-            cancelRequested: false,
-            node: null,
-            detail: "Queued",
-          };
-          state.uploads.push(entry);
-          state.uploadQueue.push(entry.uid);
-        });
+        prepareUploadStorage();
+        const entries = list.map((value) => newUploadEntry(value.file, value.relativePath));
+        state.uploads.push(...entries);
+        entries.forEach((entry) => state.uploadQueue.push(entry.uid));
+        entries.forEach((entry) => queueUploadBlob(entry));
+        // Synchronous metadata snapshot first: even if the tab dies before the
+        // IndexedDB transaction commits, the queue order and names survive.
+        persistLocalQueue();
+        writeUploadRecords(entries)
+          .then(() => {
+            if (state.uploadStorageMode === "idb") {
+              removeLocalUploadRecords(entries.map((entry) => entry.uid));
+            }
+          })
+          .catch(() => {});
         renderUploads();
         show(els.uploadTray);
+        updateUploadFab();
+        requestUploadWakeLock();
+        if (entries.length >= 20) {
+          toast(
+            `${entries.length} files queued and saved. Checking which ones are already in Drive…`,
+            "success",
+            7000,
+          );
+        }
+        preflightUploads(entries);
+        pumpUploads();
+      }
+
+      function releaseUploadEntry(entry, detail) {
+        if (uploadByUid(entry.uid) !== entry || entry.status !== "checking") return;
+        entry.status = "queued";
+        entry.detail = detail || "Queued";
+        entry.skipChecked = true;
+        entry.updatedAt = Date.now();
+        enqueueUploadUid(entry.uid);
+        persistEntryNow(entry).catch(() => {});
+      }
+
+      async function preflightUploads(entries) {
+        const pending = (entries || []).filter((entry) =>
+          entry && uploadByUid(entry.uid) === entry && entry.status === "checking");
+        if (!pending.length) return;
+        if (pending.length > UPLOAD_PREFLIGHT_LIMIT) {
+          pending.forEach((entry) => releaseUploadEntry(entry, "Queued"));
+          renderUploads();
+          pumpUploads();
+          return;
+        }
+        const parentId = pending[0].parentId || state.currentFolderId || state.rootId || "";
+        let data = null;
+        try {
+          data = await apiUpload("/uploads/preflight", {
+            method: "POST",
+            priority: "high",
+            json: {
+              parent_id: parentId,
+              items: pending.map((entry) => ({
+                relative_path: entry.relativePath,
+                name: entry.name,
+                size: entry.size,
+                mime_type: entry.type || "application/octet-stream",
+              })),
+            },
+          });
+        } catch (_) {
+          pending.forEach((entry) => releaseUploadEntry(entry, "Queued"));
+          renderUploads();
+          updateUploadSummary();
+          pumpUploads();
+          return;
+        }
+        const skips = new Map();
+        const rows = data && Array.isArray(data.skips) ? data.skips : [];
+        rows.forEach((row) => {
+          if (row && Number.isInteger(row.index)) skips.set(row.index, row.item || null);
+        });
+        let skipped = 0;
+        let released = 0;
+        pending.forEach((entry, index) => {
+          if (uploadByUid(entry.uid) !== entry || entry.status !== "checking") return;
+          if (skips.has(index)) {
+            markSkipped(entry, skips.get(index));
+            skipped += 1;
+          } else {
+            releaseUploadEntry(entry, "Queued");
+            released += 1;
+          }
+        });
+        renderUploads();
+        updateUploadSummary();
+        if (skipped) {
+          toast(
+            `${skipped} file${skipped === 1 ? " is" : "s are"} already in Drive and ${skipped === 1 ? "was" : "were"} skipped.` +
+            (released ? ` ${released} new file${released === 1 ? "" : "s"} queued.` : ""),
+            "info",
+            8200,
+          );
+        }
         pumpUploads();
       }
 
       function uploadConcurrency() {
-        // Folder uploads create their directory tree server-side. Run them one
-        // at a time so two files cannot race to create the same folder (which
-        // produces duplicate "DriveDesk"/folder names in Drive).
+        // Folder uploads still need the server's folder lock, but two at a
+        // time is safe and much faster than the old single slot.
+        const folderBusy = state.uploads.some((entry) =>
+          entry.status === "uploading" && String(entry.relativePath || "").includes("/"));
+        if (folderBusy) return UPLOAD_FOLDER_CONCURRENCY;
         const folderBatch = state.uploadQueue.some((uid) => {
-          const entry = state.uploads.find((item) => item.uid === uid);
-          return entry && String(entry.relativePath || "").includes("/");
+          const entry = uploadByUid(uid);
+          return entry && entry.status === "queued" && String(entry.relativePath || "").includes("/");
         });
-        return folderBatch ? 1 : 2;
+        return folderBatch ? UPLOAD_FOLDER_CONCURRENCY : UPLOAD_CONCURRENCY;
       }
 
       function pumpUploads() {
+        if (!state.authenticated) return;
+        if (state.uploadPaused) {
+          updateUploadSummary();
+          return;
+        }
+        if (state.uploadLeaderPending || (state.uploadLeaderKnown && !state.uploadLeader)) {
+          updateUploadSummary();
+          return;
+        }
+        let structural = false;
         while (state.activeUploads < uploadConcurrency() && state.uploadQueue.length) {
-          const uid = state.uploadQueue.shift();
-          const entry = state.uploads.find((item) => item.uid === uid);
-          if (!entry || entry.status !== "queued") continue;
-          state.activeUploads++;
+          const uid = state.uploadQueue[0];
+          const entry = uploadByUid(uid);
+          if (!entry) {
+            state.uploadQueue.shift();
+            continue;
+          }
+          if (entry.status === "checking") break;
+          if (entry.status !== "queued") {
+            state.uploadQueue.shift();
+            continue;
+          }
+          state.uploadQueue.shift();
+          if (!entry.file && !entry.hasBlob) {
+            markNeedsFile(entry, "Re-select this file to resume");
+            structural = true;
+            continue;
+          }
+          state.activeUploads += 1;
           uploadEntry(entry)
-            .catch((error) => failUpload(entry, error))
+            .catch((error) => {
+              if (uploadByUid(entry.uid) !== entry) return;
+              if (error && error.name === "UploadPaused") {
+                requeueUploadEntry(entry);
+              } else if ((error && error.name === "UploadCanceled") || entry.cancelRequested) {
+                markCanceled(entry);
+              } else {
+                failUpload(entry, error);
+              }
+            })
             .finally(() => {
-              state.activeUploads--;
+              state.activeUploads = Math.max(0, state.activeUploads - 1);
               pumpUploads();
               maybeFinishUploads();
             });
         }
+        if (structural) renderUploads();
+        else updateUploadSummary();
         maybeFinishUploads();
+      }
+
+      function uploadAbort(name) {
+        const error = new Error(name);
+        error.name = name;
+        return error;
+      }
+
+      function uploadChunkSize(value, max) {
+        const cap = Math.max(UPLOAD_CHUNK_MIN,
+          Math.min(UPLOAD_CHUNK_MAX, Math.floor(Number(max) || UPLOAD_CHUNK_MAX)));
+        const raw = Number(value) || 1024 * 1024;
+        const size = Math.max(UPLOAD_CHUNK_MIN, Math.min(cap, Math.floor(raw)));
+        return Math.floor(size / UPLOAD_CHUNK_MIN) * UPLOAD_CHUNK_MIN;
+      }
+
+      function clampUploadOffset(entry, value) {
+        return Math.max(0, Math.min(Number(entry.size) || 0, Number(value) || 0));
+      }
+
+      function isUploadExpiredError(error) {
+        return Boolean(error && (error.status === 410 || error.code === "upload_expired"));
+      }
+
+      function isRetryableUploadError(error) {
+        if (!error) return false;
+        if (error.name === "AbortError" || error.name === "TypeError" || error.name === "UploadStalled") return true;
+        const status = Number(error.status);
+        return status === 0 || status === 408 || status === 425 || status === 429 || status >= 500;
+      }
+
+      function clearUploadSession(entry) {
+        entry.uploadId = "";
+        entry.uploadToken = "";
+        entry.received = 0;
+        entry.progress = 0;
+      }
+
+      async function queryUploadStatus(entry) {
+        if (!entry.uploadId || !entry.uploadToken) return null;
+        try {
+          const data = await apiUpload(`/uploads/${encodeURIComponent(entry.uploadId)}/status`, {
+            headers: { "X-Upload-Token": entry.uploadToken },
+          }, 30000);
+          if (data && data.done) return { done: true, item: data.item || null };
+          if (data && data.known) {
+            return { known: true, received: clampUploadOffset(entry, data.received) };
+          }
+          return { known: false };
+        } catch (error) {
+          if (state.uploadPaused || (error && error.status === 401)) throw uploadAbort("UploadPaused");
+          if (isUploadExpiredError(error)) {
+            clearUploadSession(entry);
+            entry.recover = true;
+            return { expired: true };
+          }
+          return null;
+        }
+      }
+
+      async function retryUploadDelay(entry, attempt, error) {
+        let delay = Math.min(30000, 1000 * Math.pow(2, Math.max(0, attempt - 1)));
+        const retryAfter = Number(error && error.retryAfter);
+        if (Number.isFinite(retryAfter) && retryAfter > 0) {
+          delay = Math.min(120000, retryAfter * 1000);
+        }
+        delay += Math.floor(Math.random() * 400);
+        let remaining = delay;
+        while (remaining > 0) {
+          if (entry.cancelRequested) throw uploadAbort("UploadCanceled");
+          if (state.uploadPaused) throw uploadAbort("UploadPaused");
+          entry.detail = `Retrying in ${Math.max(1, Math.ceil(remaining / 1000))}s…`;
+          updateUploadNode(entry);
+          const step = Math.min(250, remaining);
+          await new Promise((resolve) => window.setTimeout(resolve, step));
+          remaining -= step;
+        }
       }
 
       async function uploadEntry(entry) {
         entry.status = "uploading";
-        entry.detail = "Starting…";
-        entry.progress = 0;
+        entry.detail = entry.received ? "Resuming…" : "Starting…";
+        entry.errorCode = "";
+        entry.cancelRequested = false;
+        entry.updatedAt = Date.now();
         updateUploadNode(entry);
-        updateUploadTitle();
+        updateUploadSummary();
+        schedulePersistEntry(entry);
 
-        const init = await api("/uploads/init", {
-          method: "POST",
-          json: {
-            parent_id: entry.parentId || state.currentFolderId || state.rootId || "",
-            name: entry.name,
-            mime_type: entry.file.type || "application/octet-stream",
-            size: entry.size,
-            relative_path: entry.relativePath,
-          },
-        });
-        if (entry.cancelRequested) {
-          if (init && init.upload_id) {
-            entry.uploadId = String(init.upload_id);
-            await cancelRemoteUpload(entry);
-          }
-          markCanceled(entry);
+        if (!entry.file && entry.hasBlob) {
+          entry.detail = "Restoring saved file…";
+          updateUploadNode(entry);
+          entry.file = await loadUploadBlob(entry);
+        }
+        if (!entry.file) {
+          markNeedsFile(entry, "Re-select this file to resume");
           return;
         }
-        if (init && init.done) {
-          finishUpload(entry, init.item);
-          return;
-        }
-        entry.uploadId = String((init && init.upload_id) || "");
-        entry.chunkSize = Number((init && init.chunk_size) || 0) || 2 * 1024 * 1024;
-        entry.detail = "Uploading…";
-        updateUploadNode(entry);
 
-        let offset = 0;
-        while (offset < entry.size) {
-          if (entry.cancelRequested) {
-            await cancelRemoteUpload(entry);
-            markCanceled(entry);
+        let offset = clampUploadOffset(entry, entry.received);
+        let recover = Boolean(entry.uploadId || entry.uploadToken || offset > 0 || entry.recover);
+        let attempts = 0;
+        let stagnant = 0;
+
+        if (entry.uploadId && entry.uploadToken) {
+          entry.detail = "Checking upload…";
+          updateUploadNode(entry);
+          const status = await queryUploadStatus(entry);
+          if (status && status.done) {
+            finishUpload(entry, status.item);
             return;
           }
-          const end = Math.min(entry.size, offset + entry.chunkSize);
-          const chunk = entry.file.slice(offset, end);
-          entry.controller = new AbortController();
-          let data;
-          try {
-            data = await api(`/uploads/${encodeURIComponent(entry.uploadId)}/chunk`, {
-              method: "PUT",
-              headers: {
-                "Content-Type": "application/octet-stream",
-                "Content-Range": `bytes ${offset}-${end - 1}/${entry.size}`,
-              },
-              body: chunk,
-              signal: entry.controller.signal,
-            });
-          } catch (error) {
-            if (entry.cancelRequested) {
-              await cancelRemoteUpload(entry);
-              markCanceled(entry);
+          if (status && status.expired) {
+            recover = true;
+            offset = 0;
+          } else if (status && status.known) {
+            offset = clampUploadOffset(entry, status.received);
+            entry.received = offset;
+          }
+        }
+
+        while (attempts < UPLOAD_MAX_ATTEMPTS) {
+          stagnant = 0;
+          if (entry.cancelRequested) throw uploadAbort("UploadCanceled");
+          if (state.uploadPaused) throw uploadAbort("UploadPaused");
+          if (state.uploadLeaderKnown && !state.uploadLeader) throw uploadAbort("UploadPaused");
+
+          if (!entry.uploadId || !entry.uploadToken) {
+            entry.detail = recover ? "Recovering upload…" : "Starting…";
+            updateUploadNode(entry);
+            let init;
+            try {
+              init = await apiUpload("/uploads/init", {
+                method: "POST",
+                json: {
+                  parent_id: entry.parentId || state.currentFolderId || state.rootId || "",
+                  name: entry.name,
+                  mime_type: entry.type || "application/octet-stream",
+                  size: entry.size,
+                  relative_path: entry.relativePath,
+                  client_id: entry.uid,
+                  recover,
+                },
+              });
+            } catch (error) {
+              if (entry.cancelRequested) throw uploadAbort("UploadCanceled");
+              if (state.uploadPaused) throw uploadAbort("UploadPaused");
+              if (isRetryableUploadError(error) && attempts < UPLOAD_MAX_ATTEMPTS - 1) {
+                attempts += 1;
+                recover = true;
+                await retryUploadDelay(entry, attempts, error);
+                continue;
+              }
+              throw error;
+            }
+            if (init && init.done) {
+              if (init.skipped) {
+                markSkipped(entry, init.item);
+                renderUploads();
+              } else {
+                finishUpload(entry, init.item);
+              }
               return;
             }
+            entry.uploadId = String((init && init.upload_id) || "");
+            entry.uploadToken = String((init && init.upload_token) || "");
+            entry.maxChunkSize = uploadChunkSize(
+              (init && init.max_chunk_size) || UPLOAD_CHUNK_MAX,
+              UPLOAD_CHUNK_MAX);
+            entry.chunkSize = uploadChunkSize(init && init.chunk_size, entry.maxChunkSize);
+            if (!entry.uploadId || !entry.uploadToken) {
+              throw new Error("The server did not create an upload session.");
+            }
+            entry.received = 0;
+            offset = 0;
+            recover = false;
+            entry.recover = false;
+            await persistEntryNow(entry);
+          }
+
+          try {
+            while (offset < entry.size) {
+              if (entry.cancelRequested) throw uploadAbort("UploadCanceled");
+              if (state.uploadPaused) throw uploadAbort("UploadPaused");
+              if (state.uploadLeaderKnown && !state.uploadLeader) throw uploadAbort("UploadPaused");
+
+              entry.chunkSize = uploadChunkSize(entry.chunkSize, entry.maxChunkSize);
+              const end = Math.min(entry.size, offset + entry.chunkSize);
+              const controller = new AbortController();
+              entry.controller = controller;
+              const timeoutId = window.setTimeout(() => {
+                try { controller.abort(); } catch (_) { /* ignore */ }
+              }, UPLOAD_CHUNK_TIMEOUT);
+              let data;
+              try {
+                data = await api(`/uploads/${encodeURIComponent(entry.uploadId)}/chunk`, {
+                  method: "PUT",
+                  headers: {
+                    "Content-Type": "application/octet-stream",
+                    "Content-Range": `bytes ${offset}-${end - 1}/${entry.size}`,
+                    "X-Upload-Token": entry.uploadToken,
+                  },
+                  body: entry.file.slice(offset, end),
+                  signal: controller.signal,
+                });
+              } catch (error) {
+                if (entry.cancelRequested) throw uploadAbort("UploadCanceled");
+                if (state.uploadPaused) throw uploadAbort("UploadPaused");
+                if (isUploadExpiredError(error)) {
+                  clearUploadSession(entry);
+                  entry.recover = true;
+                  recover = true;
+                  offset = 0;
+                  throw uploadAbort("UploadExpired");
+                }
+                if (isRetryableUploadError(error)) {
+                  entry.chunkSize = uploadChunkSize(
+                    Math.max(UPLOAD_CHUNK_MIN, Math.floor(entry.chunkSize / 2)),
+                    entry.maxChunkSize);
+                  const status = await queryUploadStatus(entry);
+                  if (status && status.done) {
+                    finishUpload(entry, status.item);
+                    return;
+                  }
+                  if (status && status.expired) {
+                    clearUploadSession(entry);
+                    entry.recover = true;
+                    recover = true;
+                    offset = 0;
+                    throw uploadAbort("UploadExpired");
+                  }
+                  if (status && status.known) {
+                    offset = clampUploadOffset(entry, status.received);
+                    entry.received = offset;
+                    await persistEntryNow(entry);
+                  }
+                }
+                throw error;
+              } finally {
+                window.clearTimeout(timeoutId);
+                if (entry.controller === controller) entry.controller = null;
+              }
+
+              if (data && data.done) {
+                finishUpload(entry, data.item);
+                return;
+              }
+              const received = Number(data && data.received);
+              if (data && data.known === false) {
+                // No Range header means Google has not confirmed any bytes.
+                // Keep the offset and retry this chunk instead of skipping it.
+                stagnant += 1;
+                if (stagnant >= 3) throw uploadAbort("UploadStalled");
+              } else if (Number.isFinite(received) && received >= offset && received <= entry.size) {
+                stagnant = 0;
+                offset = received;
+              } else {
+                stagnant = 0;
+                offset = end;
+              }
+              entry.received = offset;
+              entry.chunkSize = uploadChunkSize(
+                Math.min(entry.maxChunkSize, Math.max(entry.chunkSize, UPLOAD_CHUNK_MIN) * 2),
+                entry.maxChunkSize);
+              entry.progress = entry.size ? Math.min(99, Math.round((offset / entry.size) * 100)) : 99;
+              entry.detail = `Uploading ${formatBytes(offset)} of ${formatBytes(entry.size)}`;
+              entry.updatedAt = Date.now();
+              updateUploadNode(entry);
+              updateUploadSummary();
+              schedulePersistEntry(entry);
+            }
+
+            const status = await queryUploadStatus(entry);
+            if (status && status.done) {
+              finishUpload(entry, status.item);
+              return;
+            }
+            if (status && status.expired) {
+              recover = true;
+              offset = 0;
+              throw uploadAbort("UploadExpired");
+            }
+            if (status && status.known && status.received < entry.size) {
+              offset = clampUploadOffset(entry, status.received);
+              entry.received = offset;
+              await persistEntryNow(entry);
+              continue;
+            }
+            throw new Error("Google Drive did not confirm the upload. Try again.");
+          } catch (error) {
+            if (uploadByUid(entry.uid) !== entry) return;
+            if (entry.cancelRequested) throw uploadAbort("UploadCanceled");
+            if (error && error.name === "UploadPaused") throw error;
+            if (error && error.name === "UploadCanceled") throw error;
+            if (error && error.name === "UploadExpired") {
+              attempts += 1;
+              if (attempts >= UPLOAD_MAX_ATTEMPTS) {
+                throw new Error("The upload session kept expiring. Retry it.");
+              }
+              await retryUploadDelay(entry, attempts, null);
+              continue;
+            }
+            if (isRetryableUploadError(error) && attempts < UPLOAD_MAX_ATTEMPTS - 1) {
+              attempts += 1;
+              await retryUploadDelay(entry, attempts, error);
+              continue;
+            }
             throw error;
-          } finally {
-            entry.controller = null;
-          }
-          offset = end;
-          const received = Number(data && data.received);
-          if (Number.isFinite(received) && received > 0 && received <= entry.size) {
-            offset = received;
-          }
-          entry.received = offset;
-          entry.progress = entry.size ? Math.min(99, Math.round((offset / entry.size) * 100)) : 99;
-          updateUploadNode(entry);
-          if (data && data.done) {
-            finishUpload(entry, data.item);
-            return;
           }
         }
-        throw new Error("Google Drive did not confirm the upload. Try again.");
+        throw new Error("The upload did not finish after several attempts. Retry it.");
       }
 
-      async function cancelRemoteUpload(entry) {
-        if (!entry.uploadId) return;
-        const id = entry.uploadId;
+      function markSkipped(entry, item) {
+        if (uploadByUid(entry.uid) !== entry) return;
+        entry.status = "skipped";
+        entry.progress = 100;
+        entry.received = Number(entry.size) || 0;
+        entry.detail = item && item.name ? `Already in Drive · ${item.name}` : "Already in Drive — skipped";
         entry.uploadId = "";
-        try {
-          await api(`/uploads/${encodeURIComponent(id)}`, { method: "DELETE" });
-        } catch (_) { /* best effort */ }
+        entry.uploadToken = "";
+        entry.cancelRequested = false;
+        entry.controller = null;
+        entry.file = null;
+        entry.skipChecked = true;
+        if (entry.hasBlob) {
+          state.uploadPersistedBytes = Math.max(0, state.uploadPersistedBytes - (Number(entry.size) || 0));
+          entry.hasBlob = false;
+        }
+        const index = state.uploadQueue.indexOf(entry.uid);
+        if (index >= 0) state.uploadQueue.splice(index, 1);
+        state.uploadBlobChain = state.uploadBlobChain
+          .then(() => idbDelete(UPLOAD_STORE_BLOBS, entry.uid))
+          .catch(() => {});
+        persistEntryNow(entry).catch(() => {});
+        updateUploadNode(entry);
+        updateUploadSummary();
+        requestUploadWakeLock();
       }
 
       function finishUpload(entry, item) {
+        if (uploadByUid(entry.uid) !== entry) return;
         entry.status = "done";
         entry.progress = 100;
         entry.received = entry.size;
         entry.detail = "Uploaded";
         entry.uploadId = "";
+        entry.uploadToken = "";
+        entry.cancelRequested = false;
+        entry.controller = null;
+        entry.file = null;
+        if (entry.hasBlob) {
+          state.uploadPersistedBytes = Math.max(0, state.uploadPersistedBytes - (Number(entry.size) || 0));
+          entry.hasBlob = false;
+        }
+        deletePersistedUpload(entry.uid).catch(() => {});
         updateUploadNode(entry);
-        updateUploadTitle();
+        renderUploads();
+        updateUploadSummary();
+        requestUploadWakeLock();
         scheduleTelemetryRefresh();
-        if (!item || !item.id || !state.authenticated) {
-          if (state.authenticated && entry.parentId === (state.currentFolderId || state.rootId || "")) {
-            scheduleListingRefresh();
-          }
+        const currentParent = state.currentFolderId || state.rootId || "";
+        const targetParent = entry.parentId || state.rootId || "";
+        if (!item || !item.id || !state.authenticated || targetParent !== currentParent) {
+          if (state.authenticated && targetParent === currentParent) scheduleListingRefresh();
           return;
         }
-        if (entry.parentId !== (state.currentFolderId || state.rootId || "")) return;
-        if (!state.search) {
-          const known = state.items.some((existing) => existing.id === item.id);
-          const topLevel = !String(entry.relativePath || "").includes("/");
-          if (!known && topLevel) {
-            state.items.push(item);
-            renderFiles();
-          } else {
-            scheduleListingRefresh();
-          }
+        if (state.search) {
+          scheduleListingRefresh();
+          return;
+        }
+        const known = state.items.some((existing) => existing.id === item.id);
+        const topLevel = !String(entry.relativePath || "").includes("/");
+        if (!known && topLevel) {
+          state.items.push(item);
+          renderFiles();
         } else {
           scheduleListingRefresh();
         }
       }
 
       function failUpload(entry, error) {
+        if (uploadByUid(entry.uid) !== entry) return;
         if (entry.cancelRequested) {
           markCanceled(entry);
           return;
         }
+        if (state.uploadPaused) {
+          requeueUploadEntry(entry);
+          return;
+        }
         entry.status = "failed";
         entry.detail = (error && error.message) || "Upload failed";
+        entry.errorCode = String((error && error.code) || "");
+        entry.controller = null;
+        entry.updatedAt = Date.now();
+        persistEntryNow(entry).catch(() => {});
         updateUploadNode(entry);
-        updateUploadTitle();
-        toast(`${entry.name}: ${entry.detail}`, "error", 6200);
+        renderUploads();
+        updateUploadSummary();
+        requestUploadWakeLock();
+        toast(`${entry.name}: ${entry.detail}`, "error", 7200);
+      }
+
+      function markNeedsFile(entry, detail) {
+        if (uploadByUid(entry.uid) !== entry) return;
+        entry.status = "needs-file";
+        entry.detail = detail || "Re-select this file to resume";
+        entry.controller = null;
+        entry.cancelRequested = false;
+        const index = state.uploadQueue.indexOf(entry.uid);
+        if (index >= 0) state.uploadQueue.splice(index, 1);
+        persistEntryNow(entry).catch(() => {});
+        updateUploadNode(entry);
+        updateUploadSummary();
+      }
+
+      function requeueUploadEntry(entry) {
+        if (uploadByUid(entry.uid) !== entry) return;
+        if (["done", "skipped", "canceled", "checking"].includes(entry.status)) return;
+        entry.status = "queued";
+        entry.detail = state.uploadPausedText || "Paused";
+        entry.controller = null;
+        entry.cancelRequested = false;
+        enqueueUploadUid(entry.uid);
+        persistEntryNow(entry).catch(() => {});
+        updateUploadNode(entry);
+        updateUploadSummary();
       }
 
       function markCanceled(entry) {
+        if (uploadByUid(entry.uid) !== entry) return;
         entry.status = "canceled";
         entry.detail = "Canceled";
+        entry.cancelRequested = true;
+        entry.uploadId = "";
+        entry.uploadToken = "";
+        entry.controller = null;
+        entry.file = null;
+        if (entry.hasBlob) {
+          state.uploadPersistedBytes = Math.max(0, state.uploadPersistedBytes - (Number(entry.size) || 0));
+          entry.hasBlob = false;
+        }
+        const index = state.uploadQueue.indexOf(entry.uid);
+        if (index >= 0) state.uploadQueue.splice(index, 1);
+        deletePersistedUpload(entry.uid).catch(() => {});
         updateUploadNode(entry);
-        updateUploadTitle();
+        renderUploads();
+        updateUploadSummary();
+        requestUploadWakeLock();
+      }
+
+      async function cancelRemoteUpload(entry) {
+        const uploadId = entry.uploadId;
+        const token = entry.uploadToken;
+        entry.uploadId = "";
+        entry.uploadToken = "";
+        if (!uploadId) return;
+        try {
+          await api(`/uploads/${encodeURIComponent(uploadId)}`, {
+            method: "DELETE",
+            headers: token ? { "X-Upload-Token": token } : {},
+          });
+        } catch (_) { /* best effort */ }
       }
 
       function cancelUpload(entry) {
-        if (!entry || ["done", "failed", "canceled"].includes(entry.status)) return;
+        if (!entry || ["done", "skipped", "canceled", "needs-file", "failed", "checking"].includes(entry.status)) return;
         entry.cancelRequested = true;
         entry.detail = "Canceling…";
         updateUploadNode(entry);
         const index = state.uploadQueue.indexOf(entry.uid);
         if (index >= 0) state.uploadQueue.splice(index, 1);
-        if (entry.controller) entry.controller.abort();
-        if (entry.status === "queued") {
-          markCanceled(entry);
-          maybeFinishUploads();
+        if (entry.controller) {
+          try { entry.controller.abort(); } catch (_) { /* ignore */ }
         }
+        if (entry.status === "queued") markCanceled(entry);
+      }
+
+      function handleUploadAction(entry) {
+        if (!entry) return;
+        if (entry.status === "failed") {
+          retrySingleUpload(entry);
+          return;
+        }
+        if (entry.status === "needs-file") {
+          els.uploadResumeFilesInput.click();
+          return;
+        }
+        cancelUpload(entry);
+      }
+
+      function retrySingleUpload(entry) {
+        if (!entry) return;
+        if (entry.status === "needs-file") {
+          els.uploadResumeFilesInput.click();
+          return;
+        }
+        if (entry.status !== "failed") return;
+        if (!entry.file && !entry.hasBlob) {
+          markNeedsFile(entry, "Re-select this file to retry");
+          renderUploads();
+          return;
+        }
+        entry.status = "queued";
+        entry.detail = "Queued for retry";
+        entry.cancelRequested = false;
+        entry.errorCode = "";
+        entry.updatedAt = Date.now();
+        enqueueUploadUid(entry.uid);
+        persistEntryNow(entry).catch(() => {});
+        renderUploads();
+        pumpUploads();
+      }
+
+      function retryFailedUploads() {
+        let queued = 0;
+        let needFile = 0;
+        state.uploads.forEach((entry) => {
+          if (entry.status !== "failed") return;
+          if (!entry.file && !entry.hasBlob) {
+            entry.status = "needs-file";
+            entry.detail = "Re-select this file to retry";
+            persistEntryNow(entry).catch(() => {});
+            needFile += 1;
+            return;
+          }
+          entry.status = "queued";
+          entry.detail = "Queued for retry";
+          entry.cancelRequested = false;
+          entry.errorCode = "";
+          enqueueUploadUid(entry.uid);
+          persistEntryNow(entry).catch(() => {});
+          queued += 1;
+        });
+        renderUploads();
+        if (queued) pumpUploads();
+        if (!queued && !needFile) toast("There are no failed uploads to retry.", "info");
+        else if (needFile) toast(`${queued} queued for retry; ${needFile} need file re-selection.`, "info", 6500);
+      }
+
+      function cancelQueuedUploads() {
+        const queued = state.uploads.filter((entry) => entry.status === "queued");
+        const needsFile = state.uploads.filter((entry) => entry.status === "needs-file");
+        const total = queued.length + needsFile.length;
+        if (!total) return;
+        if (!window.confirm(`Cancel ${total} queued or interrupted upload${total === 1 ? "" : "s"}? Active uploads will continue.`)) return;
+        [...queued, ...needsFile].forEach((entry) => {
+          entry.status = "canceled";
+          entry.detail = "Canceled";
+          entry.cancelRequested = true;
+          entry.uploadId = "";
+          entry.uploadToken = "";
+          entry.file = null;
+          if (entry.hasBlob) {
+            state.uploadPersistedBytes = Math.max(0, state.uploadPersistedBytes - (Number(entry.size) || 0));
+            entry.hasBlob = false;
+          }
+          deletePersistedUpload(entry.uid).catch(() => {});
+        });
+        state.uploadQueue = state.uploadQueue.filter((uid) => {
+          const entry = uploadByUid(uid);
+          return entry && entry.status === "queued";
+        });
+        renderUploads();
+        updateUploadSummary();
+        maybeFinishUploads();
+      }
+
+      function reselectUploads(items) {
+        const list = Array.from(items || []).map((value) => {
+          const file = value && value.file ? value.file : value;
+          const relativePath = value && value.relativePath
+            ? value.relativePath
+            : String((file && file.webkitRelativePath) || (file && file.name) || "file");
+          return {
+            file,
+            name: String((file && file.name) || "file"),
+            size: Number(file && file.size) || 0,
+            relativePath,
+          };
+        }).filter((value) => value.file);
+        if (!list.length) return;
+        const pending = state.uploads.filter((entry) => entry.status === "needs-file");
+        if (!pending.length) {
+          toast("There are no interrupted uploads waiting for files.", "info");
+          return;
+        }
+        const used = new Set();
+        let matched = 0;
+        pending.forEach((entry) => {
+          let index = list.findIndex((candidate, position) =>
+            !used.has(position) &&
+            candidate.relativePath === entry.relativePath &&
+            candidate.size === entry.size &&
+            (!entry.lastModified || !candidate.file.lastModified ||
+              Number(candidate.file.lastModified) === Number(entry.lastModified))
+          );
+          if (index < 0) {
+            index = list.findIndex((candidate, position) =>
+              !used.has(position) && candidate.relativePath === entry.relativePath && candidate.size === entry.size);
+          }
+          if (index < 0) {
+            const suffix = String(entry.relativePath || "").replace(/^[^/]+\//, "");
+            index = list.findIndex((candidate, position) =>
+              !used.has(position) && candidate.size === entry.size &&
+              (candidate.relativePath === suffix || candidate.relativePath.endsWith("/" + suffix)));
+          }
+          if (index < 0) {
+            index = list.findIndex((candidate, position) =>
+              !used.has(position) && candidate.size === entry.size && candidate.name === entry.name);
+          }
+          if (index < 0) return;
+          used.add(index);
+          entry.file = list[index].file;
+          entry.status = "queued";
+          entry.detail = "Ready to resume";
+          entry.cancelRequested = false;
+          entry.updatedAt = Date.now();
+          queueUploadBlob(entry);
+          persistEntryNow(entry).catch(() => {});
+          enqueueUploadUid(entry.uid);
+          matched += 1;
+        });
+        const unmatched = pending.length - matched;
+        renderUploads();
+        if (matched) {
+          pumpUploads();
+          toast(`${matched} file${matched === 1 ? "" : "s"} matched. Resuming the queue.`, "success", 5400);
+        }
+        if (unmatched) {
+          toast(`${unmatched} queued file${unmatched === 1 ? "" : "s"} still need${unmatched === 1 ? "s" : ""} re-selection.`, "error", 7200);
+        }
+      }
+
+      function clearFinishedUploads() {
+        const failed = state.uploads.filter((entry) => entry.status === "failed");
+        let removeFailed = false;
+        if (failed.length) {
+          removeFailed = window.confirm(
+            `Also clear ${formatUploadCount(failed.length)} that failed? ` +
+            "Choose Cancel to keep them so you can retry.",
+          );
+        }
+        const removable = new Set(["done", "skipped", "canceled"]);
+        if (removeFailed) removable.add("failed");
+        const removed = state.uploads.filter((entry) => removable.has(entry.status));
+        state.uploads = state.uploads.filter((entry) => !removable.has(entry.status));
+        removed.forEach((entry) => {
+          if (entry.hasBlob) {
+            state.uploadPersistedBytes = Math.max(0, state.uploadPersistedBytes - (Number(entry.size) || 0));
+            entry.hasBlob = false;
+          }
+          deletePersistedUpload(entry.uid).catch(() => {});
+        });
+        state.uploadQueue = state.uploadQueue.filter((uid) => Boolean(uploadByUid(uid)));
+        renderUploads();
+        updateUploadSummary();
+        if (!state.uploads.length) {
+          hide(els.uploadTray);
+          hide(els.uploadFab);
+        }
+      }
+
+      async function clearAllUploads() {
+        state.uploads.forEach((entry) => {
+          if (entry.controller) {
+            try { entry.controller.abort(); } catch (_) { /* ignore */ }
+          }
+        });
+        state.uploads = [];
+        state.uploadQueue = [];
+        state.activeUploads = 0;
+        state.uploadDirty.clear();
+        state.uploadRenderLimit = UPLOAD_RENDER_DEFAULT;
+        state.uploadPersistedBytes = 0;
+        state.uploadPaused = "";
+        state.uploadPausedText = "";
+        state.uploadRestoreStarted = false;
+        state.uploadRestored = false;
+        if (state.uploadPersistTimer) {
+          window.clearTimeout(state.uploadPersistTimer);
+          state.uploadPersistTimer = 0;
+        }
+        await deleteAllPersistedUploads();
+        if (els.uploadList) els.uploadList.replaceChildren();
+        hide(els.uploadTray);
+        hide(els.uploadFab);
+        updateUploadSummary();
+        releaseUploadWakeLock();
+      }
+
+      function formatUploadCount(count) {
+        return `${count} upload${count === 1 ? "" : "s"}`;
+      }
+
+      function renderUploads() {
+        if (!els.uploadList) return;
+        els.uploadList.replaceChildren();
+        const active = state.uploads
+          .filter((entry) => entry.status === "uploading")
+          .sort((left, right) => (left.order || 0) - (right.order || 0));
+        const attention = state.uploads
+          .filter((entry) => entry.status === "needs-file" || entry.status === "failed")
+          .sort((left, right) => (left.order || 0) - (right.order || 0));
+        const queued = state.uploads
+          .filter((entry) => entry.status === "queued")
+          .sort((left, right) => (left.order || 0) - (right.order || 0));
+        const checking = state.uploads
+          .filter((entry) => entry.status === "checking")
+          .sort((left, right) => (left.order || 0) - (right.order || 0));
+        const finished = state.uploads
+          .filter((entry) => entry.status === "done" || entry.status === "skipped" || entry.status === "canceled")
+          .sort((left, right) => (Number(right.updatedAt) || 0) - (Number(left.updatedAt) || 0));
+        const always = [...active, ...attention];
+        const rest = [...checking, ...queued, ...finished];
+        const limit = Math.max(always.length, state.uploadRenderLimit || UPLOAD_RENDER_DEFAULT);
+        const visible = [...always, ...rest.slice(0, Math.max(0, limit - always.length))];
+        const hidden = state.uploads.length - visible.length;
+        if (els.uploadMore) {
+          els.uploadMore.hidden = hidden <= 0;
+          setText(
+            els.uploadMore,
+            hidden > 0
+              ? `Show ${Math.min(UPLOAD_RENDER_STEP, hidden)} more (${hidden} hidden)`
+              : "Show more",
+          );
+        }
+        if (!state.uploads.length) {
+          updateUploadSummary();
+          return;
+        }
+        visible.forEach((entry) => {
+          const node = els.tplUpload.content.firstElementChild.cloneNode(true);
+          node.dataset.uid = entry.uid;
+          entry.node = node;
+          const action = node.querySelector(".upload-cancel");
+          if (action) action.addEventListener("click", () => handleUploadAction(entry));
+          els.uploadList.append(node);
+          updateUploadNode(entry);
+        });
+        const visibleSet = new Set(visible.map((entry) => entry.uid));
+        state.uploads.forEach((entry) => {
+          if (!visibleSet.has(entry.uid)) entry.node = null;
+        });
+        updateUploadSummary();
+      }
+
+      function updateUploadNode(entry) {
+        const node = entry.node;
+        if (!node) return;
+        node.classList.toggle("is-done", entry.status === "done");
+        node.classList.toggle("is-failed", entry.status === "failed");
+        node.classList.toggle("is-checking", entry.status === "checking");
+        node.classList.toggle("is-canceled", entry.status === "canceled");
+        node.classList.toggle("is-skipped", entry.status === "skipped");
+        node.classList.toggle("is-needs-file", entry.status === "needs-file");
+        setText(node.querySelector(".upload-name"), entry.name);
+        const pct = ["done", "skipped"].includes(entry.status) ? 100 : Math.max(0, Math.min(100, entry.progress || 0));
+        setText(node.querySelector(".upload-pct"), `${pct}%`);
+        const bar = node.querySelector("progress");
+        if (bar) bar.value = pct;
+        setText(node.querySelector(".upload-detail"), entry.detail || "");
+        const action = node.querySelector(".upload-cancel");
+        if (!action) return;
+        const use = action.querySelector("use");
+        const settled = ["done", "skipped", "canceled", "needs-file", "checking"].includes(entry.status);
+        action.hidden = settled;
+        action.disabled = settled;
+        if (entry.status === "failed") {
+          if (use) use.setAttribute("href", "#i-refresh");
+          action.setAttribute("aria-label", "Retry upload");
+          action.title = "Retry";
+        } else {
+          if (use) use.setAttribute("href", "#i-x");
+          action.setAttribute("aria-label", "Cancel upload");
+          action.title = "Cancel";
+        }
+      }
+
+      function updateUploadFab() {
+        if (!els.uploadFab) return;
+        if (!state.authenticated) {
+          hide(els.uploadFab);
+          return;
+        }
+        const pending = state.uploads.filter((entry) =>
+          ["checking", "uploading", "queued", "needs-file", "failed"].includes(entry.status)).length;
+        if (!pending || !els.uploadTray.hidden) {
+          hide(els.uploadFab);
+          return;
+        }
+        show(els.uploadFab);
+        setText(els.uploadFabCount, String(pending));
+      }
+
+      function updateUploadSummary() {
+        const total = state.uploads.length;
+        if (!total) {
+          updateUploadFab();
+          return;
+        }
+        const counts = { checking: 0, uploading: 0, queued: 0, needsFile: 0, failed: 0, done: 0, skipped: 0, canceled: 0 };
+        let totalBytes = 0;
+        let sentBytes = 0;
+        state.uploads.forEach((entry) => {
+          if (entry.status === "checking") counts.checking += 1;
+          else if (entry.status === "uploading") counts.uploading += 1;
+          else if (entry.status === "queued") counts.queued += 1;
+          else if (entry.status === "needs-file") counts.needsFile += 1;
+          else if (entry.status === "failed") counts.failed += 1;
+          else if (entry.status === "done") counts.done += 1;
+          else if (entry.status === "skipped") counts.skipped += 1;
+          else if (entry.status === "canceled") counts.canceled += 1;
+          if (entry.status !== "canceled") {
+            totalBytes += Number(entry.size) || 0;
+            sentBytes += Math.min(Number(entry.size) || 0, Number(entry.received) || 0);
+          }
+        });
+        const pending = counts.checking + counts.uploading + counts.queued;
+        const completed = counts.done + counts.skipped;
+        let title;
+        if (state.uploadPaused === "auth") title = `Uploads paused · ${pending} waiting`;
+        else if (state.uploadPaused === "offline") title = `Uploads paused offline · ${pending} waiting`;
+        else if (!state.uploadLeaderKnown || !state.uploadLeader) title = `Uploads waiting for another tab · ${pending + counts.needsFile + counts.failed}`;
+        else if (counts.checking && !counts.uploading) title = `Checking ${counts.checking} file${counts.checking === 1 ? "" : "s"} for duplicates…`;
+        else if (pending) title = `Uploading ${completed}/${total}${counts.checking ? ` · ${counts.checking} checking` : ""}${counts.queued ? ` · ${counts.queued} queued` : ""}`;
+        else if (counts.needsFile) title = `Uploads need attention · ${counts.needsFile}`;
+        else if (counts.failed) title = `Uploads finished · ${completed}/${total} · ${counts.failed} failed`;
+        else title = `Uploads · ${completed}/${total} done${counts.skipped ? ` · ${counts.skipped} skipped` : ""}`;
+        setText(els.uploadTitle, title);
+
+        const pct = totalBytes ? Math.min(100, Math.round((sentBytes / totalBytes) * 100)) : (completed ? 100 : 0);
+        if (els.uploadBatchBar) els.uploadBatchBar.value = pct;
+        if (els.uploadBatchText) {
+          const parts = [`${formatBytes(sentBytes)} of ${formatBytes(totalBytes)}`, `${pct}%`];
+          if (counts.checking) parts.push(`${counts.checking} checking`);
+          if (counts.needsFile) parts.push(`${counts.needsFile} need files`);
+          if (counts.failed) parts.push(`${counts.failed} failed`);
+          if (counts.skipped) parts.push(`${counts.skipped} skipped`);
+          setText(els.uploadBatchText, parts.join(" · "));
+        }
+
+        let notice = "";
+        if (state.uploadPaused === "auth") notice = "Sign in again to resume. Your queue is saved.";
+        else if (state.uploadPaused === "offline") notice = "You are offline. Uploads will resume automatically when the connection returns.";
+        else if (state.uploadLeaderPending || (state.uploadLeaderKnown && !state.uploadLeader)) {
+          notice = "Another DriveDesk tab is uploading. This tab will take over if that tab closes.";
+        } else if (counts.needsFile) {
+          notice = `${formatUploadCount(counts.needsFile)} need re-selection after the reload. The rest of the queue is safe.`;
+        } else if (counts.failed) {
+          notice = `${formatUploadCount(counts.failed)} failed. The queue and completed files are saved.`;
+        }
+        if (notice) {
+          setText(els.uploadNoticeText, notice);
+          show(els.uploadNotice);
+        } else {
+          hide(els.uploadNotice);
+        }
+        if (els.uploadResumeFiles) els.uploadResumeFiles.hidden = !counts.needsFile;
+        if (els.uploadResumeFolder) els.uploadResumeFolder.hidden = !counts.needsFile;
+        if (els.uploadRetry) els.uploadRetry.hidden = !counts.failed;
+        if (els.uploadCancelQueued) {
+          const cancelable = counts.queued + counts.needsFile;
+          els.uploadCancelQueued.hidden = !cancelable;
+          setText(els.uploadCancelQueued, cancelable ? `Cancel queued (${cancelable})` : "Cancel queued");
+        }
+        if (els.uploadClear) els.uploadClear.hidden = !(counts.done + counts.skipped + counts.failed + counts.canceled);
+        updateUploadFab();
+      }
+
+      function maybeFinishUploads() {
+        if (!state.uploads.length) return;
+        const active = state.uploads.some((entry) =>
+          entry.status === "uploading" || entry.status === "queued" || entry.status === "checking");
+        if (active) {
+          batchToastShown = false;
+          return;
+        }
+        if (state.uploadPaused) return;
+        if (batchToastShown) return;
+        const needsFile = state.uploads.filter((entry) => entry.status === "needs-file").length;
+        const failed = state.uploads.filter((entry) => entry.status === "failed").length;
+        const canceled = state.uploads.filter((entry) => entry.status === "canceled").length;
+        const done = state.uploads.filter((entry) => entry.status === "done").length;
+        const skipped = state.uploads.filter((entry) => entry.status === "skipped").length;
+        if (needsFile) {
+          batchToastShown = true;
+          toast(`${formatUploadCount(needsFile)} need file re-selection. The queue is saved.`, "info", 7200);
+          return;
+        }
+        if (!done && !skipped && !failed && !canceled) return;
+        batchToastShown = true;
+        const parts = [];
+        if (done) parts.push(`${formatUploadCount(done)} complete`);
+        if (skipped) parts.push(`${skipped} skipped (already in Drive)`);
+        if (failed) parts.push(`${failed} failed`);
+        if (canceled) parts.push(`${canceled} canceled`);
+        toast(`${parts.join(", ")}.`, failed ? "error" : "success", 6200);
+      }
+
+      function pauseUploads(reason, text) {
+        if (reason === "auth" || !state.uploadPaused) {
+          state.uploadPaused = reason;
+          state.uploadPausedText = text || "";
+        }
+        state.uploads.forEach((entry) => {
+          if (entry.status !== "uploading") return;
+          if (entry.controller) {
+            try { entry.controller.abort(); } catch (_) { /* ignore */ }
+          }
+        });
+        updateUploadSummary();
+      }
+
+      function resumeUploads(reason) {
+        if (state.uploadPaused !== reason) return;
+        state.uploadPaused = "";
+        state.uploadPausedText = "";
+        updateUploadSummary();
+        pumpUploads();
+        requestUploadWakeLock();
+      }
+
+      async function requestUploadWakeLock() {
+        const active = state.uploads.some((entry) =>
+          entry.status === "checking" || entry.status === "uploading" || entry.status === "queued");
+        if (!active || document.visibilityState !== "visible") {
+          releaseUploadWakeLock();
+          return;
+        }
+        if (state.uploadWakeLock || state.uploadWakePending) return;
+        if (!navigator.wakeLock || typeof navigator.wakeLock.request !== "function") return;
+        state.uploadWakePending = true;
+        try {
+          const lock = await navigator.wakeLock.request("screen");
+          const stillActive = state.uploads.some((entry) =>
+            entry.status === "checking" || entry.status === "uploading" || entry.status === "queued");
+          if (!stillActive || document.visibilityState !== "visible") {
+            try { lock.release(); } catch (_) { /* ignore */ }
+          } else {
+            state.uploadWakeLock = lock;
+            lock.addEventListener("release", () => {
+              if (state.uploadWakeLock === lock) state.uploadWakeLock = null;
+            });
+          }
+        } catch (_) {
+          state.uploadWakeLock = null;
+        } finally {
+          state.uploadWakePending = false;
+        }
+      }
+
+      function releaseUploadWakeLock() {
+        if (!state.uploadWakeLock) return;
+        try { state.uploadWakeLock.release(); } catch (_) { /* ignore */ }
+        state.uploadWakeLock = null;
+      }
+
+      function enqueueUploadUid(uid) {
+        const entry = uploadByUid(uid);
+        if (!entry) return;
+        if (state.uploadQueue.includes(uid)) return;
+        const order = Number(entry.order) || 0;
+        let index = state.uploadQueue.length;
+        while (index > 0) {
+          const previous = uploadByUid(state.uploadQueue[index - 1]);
+          if (!previous || (Number(previous.order) || 0) <= order) break;
+          index -= 1;
+        }
+        state.uploadQueue.splice(index, 0, uid);
+      }
+
+      function rebuildUploadQueue() {
+        state.uploadQueue = state.uploads
+          .filter((entry) => entry.status === "queued" && (entry.file || entry.hasBlob))
+          .sort((left, right) => (left.order || 0) - (right.order || 0))
+          .map((entry) => entry.uid);
+      }
+
+      function uploadRecord(entry) {
+        return {
+          uid: entry.uid,
+          order: entry.order,
+          name: entry.name,
+          relativePath: entry.relativePath,
+          size: entry.size,
+          type: entry.type,
+          lastModified: entry.lastModified,
+          parentId: entry.parentId,
+          status: entry.status,
+          progress: entry.progress,
+          received: entry.received,
+          uploadId: entry.uploadId,
+          uploadToken: entry.uploadToken,
+          chunkSize: entry.chunkSize,
+          maxChunkSize: entry.maxChunkSize,
+          hasBlob: Boolean(entry.hasBlob),
+          detail: entry.detail,
+          errorCode: entry.errorCode,
+          skipChecked: Boolean(entry.skipChecked),
+          createdAt: entry.createdAt,
+          updatedAt: entry.updatedAt,
+        };
+      }
+
+      function prepareUploadStorage() {
+        if (state.uploadStorageMode) return;
+        openUploadDb();
+        if (!state.uploadBlobBudgetReady) {
+          state.uploadBlobBudgetReady = true;
+          if (navigator.storage && typeof navigator.storage.persist === "function") {
+            navigator.storage.persist().catch(() => {});
+          }
+          if (navigator.storage && typeof navigator.storage.estimate === "function") {
+            navigator.storage.estimate().then((estimate) => {
+              const quota = Number(estimate && estimate.quota) || 0;
+              if (quota > 0) {
+                state.uploadBlobBudget = Math.min(
+                  UPLOAD_BLOB_BUDGET_MAX,
+                  Math.max(64 * 1024 * 1024, Math.floor(quota * 0.15)),
+                );
+              }
+            }).catch(() => {});
+          }
+        }
+      }
+
+      function openUploadDb() {
+        if (state.uploadDb) return Promise.resolve(state.uploadDb);
+        if (state.uploadDbPromise) return state.uploadDbPromise;
+        if (state.uploadStorageMode === "local" || !("indexedDB" in window)) {
+          state.uploadStorageMode = "local";
+          return Promise.resolve(null);
+        }
+        state.uploadDbPromise = new Promise((resolve) => {
+          let request;
+          try {
+            request = window.indexedDB.open(UPLOAD_DB_NAME, UPLOAD_DB_VERSION);
+          } catch (_) {
+            state.uploadStorageMode = "local";
+            state.uploadDbPromise = null;
+            resolve(null);
+            return;
+          }
+          let settled = false;
+          const finish = (db) => {
+            if (settled) return;
+            settled = true;
+            state.uploadDbPromise = null;
+            if (db) {
+              state.uploadDb = db;
+              state.uploadStorageMode = "idb";
+            } else {
+              state.uploadStorageMode = "local";
+            }
+            resolve(db);
+          };
+          request.onupgradeneeded = () => {
+            const db = request.result;
+            if (!db.objectStoreNames.contains(UPLOAD_STORE_ENTRIES)) {
+              db.createObjectStore(UPLOAD_STORE_ENTRIES, { keyPath: "uid" });
+            }
+            if (!db.objectStoreNames.contains(UPLOAD_STORE_BLOBS)) {
+              db.createObjectStore(UPLOAD_STORE_BLOBS, { keyPath: "uid" });
+            }
+          };
+          request.onsuccess = () => {
+            const db = request.result;
+            db.onversionchange = () => db.close();
+            finish(db);
+          };
+          request.onerror = () => finish(null);
+          request.onblocked = () => finish(null);
+        });
+        return state.uploadDbPromise;
+      }
+
+      function idbRequest(request) {
+        return new Promise((resolve, reject) => {
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      }
+
+      async function idbGetAll(storeName) {
+        const db = await openUploadDb();
+        if (!db) return [];
+        try {
+          return await idbRequest(db.transaction(storeName, "readonly").objectStore(storeName).getAll());
+        } catch (_) {
+          return [];
+        }
+      }
+
+      async function idbGetAllKeys(storeName) {
+        const db = await openUploadDb();
+        if (!db) return [];
+        return idbRequest(db.transaction(storeName, "readonly").objectStore(storeName).getAllKeys());
+      }
+
+      async function idbGet(storeName, key) {
+        const db = await openUploadDb();
+        if (!db) return null;
+        try {
+          return await idbRequest(db.transaction(storeName, "readonly").objectStore(storeName).get(key));
+        } catch (_) {
+          return null;
+        }
+      }
+
+      async function idbPut(storeName, value) {
+        const db = await openUploadDb();
+        if (!db) return false;
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(storeName, "readwrite");
+          tx.objectStore(storeName).put(value);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => reject(tx.error);
+          tx.onabort = () => reject(tx.error);
+        });
+      }
+
+      async function idbDelete(storeName, key) {
+        const db = await openUploadDb();
+        if (!db) return false;
+        return new Promise((resolve) => {
+          const tx = db.transaction(storeName, "readwrite");
+          tx.objectStore(storeName).delete(key);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+          tx.onabort = () => resolve(false);
+        });
+      }
+
+      async function writeUploadRecords(entries) {
+        const list = Array.from(entries || []).filter(Boolean);
+        if (!list.length) return;
+        const db = await openUploadDb();
+        if (!db) {
+          persistLocalQueue();
+          return;
+        }
+        try {
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction(UPLOAD_STORE_ENTRIES, "readwrite");
+            const store = tx.objectStore(UPLOAD_STORE_ENTRIES);
+            list.forEach((entry) => {
+              if (entry.status === "done" || entry.status === "canceled") store.delete(entry.uid);
+              else store.put(uploadRecord(entry));
+            });
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+            tx.onabort = () => reject(tx.error);
+          });
+        } catch (_) {
+          state.uploadDb = null;
+          state.uploadStorageMode = "local";
+          persistLocalQueue();
+        }
+      }
+
+      function persistLocalQueue() {
+        try {
+          const payload = {
+            version: 1,
+            order: state.uploadOrder,
+            entries: state.uploads
+              .filter((entry) => entry.status !== "done" && entry.status !== "canceled")
+              .map(uploadRecord),
+          };
+          localStorage.setItem(UPLOAD_LOCAL_KEY, JSON.stringify(payload));
+        } catch (_) { /* storage can be full or unavailable */ }
+      }
+
+      function readLocalQueue() {
+        try {
+          const raw = localStorage.getItem(UPLOAD_LOCAL_KEY);
+          if (!raw) return [];
+          const data = JSON.parse(raw);
+          if (!data || !Array.isArray(data.entries)) return [];
+          return data.entries;
+        } catch (_) {
+          return [];
+        }
+      }
+
+      function removeLocalUploadRecords(uids) {
+        const drop = new Set(uids || []);
+        if (!drop.size) return;
+        try {
+          const raw = localStorage.getItem(UPLOAD_LOCAL_KEY);
+          if (!raw) return;
+          const data = JSON.parse(raw);
+          if (!data || !Array.isArray(data.entries)) return;
+          const kept = data.entries.filter((record) => record && !drop.has(record.uid));
+          if (kept.length === data.entries.length) return;
+          if (!kept.length) localStorage.removeItem(UPLOAD_LOCAL_KEY);
+          else {
+            data.entries = kept;
+            localStorage.setItem(UPLOAD_LOCAL_KEY, JSON.stringify(data));
+          }
+        } catch (_) { /* ignore */ }
+      }
+
+      function schedulePersistEntry(entry) {
+        if (!entry) return;
+        state.uploadDirty.add(entry.uid);
+        if (state.uploadPersistTimer) return;
+        state.uploadPersistTimer = window.setTimeout(() => {
+          state.uploadPersistTimer = 0;
+          flushUploadPersistence();
+        }, 500);
+      }
+
+      async function flushUploadPersistence() {
+        if (state.uploadPersistTimer) {
+          window.clearTimeout(state.uploadPersistTimer);
+          state.uploadPersistTimer = 0;
+        }
+        const entries = Array.from(state.uploadDirty)
+          .map((uid) => uploadByUid(uid))
+          .filter(Boolean);
+        state.uploadDirty.clear();
+        if (entries.length) await writeUploadRecords(entries);
+        if (state.uploadStorageMode === "local") persistLocalQueue();
+      }
+
+      async function persistEntryNow(entry) {
+        if (!entry) return;
+        state.uploadDirty.delete(entry.uid);
+        await writeUploadRecords([entry]);
+        if (state.uploadStorageMode === "local") persistLocalQueue();
+      }
+
+      async function deletePersistedUpload(uid) {
+        if (!uid) return;
+        state.uploadDirty.delete(uid);
+        removeLocalUploadRecords([uid]);
+        if (state.uploadStorageMode === "local") {
+          persistLocalQueue();
+          return;
+        }
+        const db = await openUploadDb();
+        if (!db) {
+          persistLocalQueue();
+          return;
+        }
+        try {
+          await new Promise((resolve) => {
+            const tx = db.transaction([UPLOAD_STORE_ENTRIES, UPLOAD_STORE_BLOBS], "readwrite");
+            tx.objectStore(UPLOAD_STORE_ENTRIES).delete(uid);
+            tx.objectStore(UPLOAD_STORE_BLOBS).delete(uid);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => resolve();
+            tx.onabort = () => resolve();
+          });
+        } catch (_) { /* best effort */ }
+      }
+
+      async function deleteAllPersistedUploads() {
+        if (state.uploadPersistTimer) {
+          window.clearTimeout(state.uploadPersistTimer);
+          state.uploadPersistTimer = 0;
+        }
+        state.uploadDirty.clear();
+        try { localStorage.removeItem(UPLOAD_LOCAL_KEY); } catch (_) { /* ignore */ }
+        const db = await openUploadDb();
+        if (!db) return;
+        try {
+          await new Promise((resolve) => {
+            const tx = db.transaction([UPLOAD_STORE_ENTRIES, UPLOAD_STORE_BLOBS], "readwrite");
+            tx.objectStore(UPLOAD_STORE_ENTRIES).clear();
+            tx.objectStore(UPLOAD_STORE_BLOBS).clear();
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => resolve();
+            tx.onabort = () => resolve();
+          });
+        } catch (_) { /* best effort */ }
+      }
+
+      async function loadPersistedUploads() {
+        let records = [];
+        const db = await openUploadDb();
+        if (db) records = await idbGetAll(UPLOAD_STORE_ENTRIES);
+        const local = readLocalQueue();
+        if (local.length) {
+          const seen = new Set(records.map((record) => record && record.uid));
+          const importRecords = [];
+          local.forEach((record) => {
+            if (record && record.uid && !seen.has(record.uid)) {
+              records.push(record);
+              seen.add(record.uid);
+              importRecords.push(record);
+            }
+          });
+          if (db) {
+            let imported = true;
+            if (importRecords.length) {
+              const results = await Promise.all(importRecords.map((record) =>
+                idbPut(UPLOAD_STORE_ENTRIES, record).catch(() => false)));
+              imported = results.every((value) => value !== false);
+            }
+            if (imported) {
+              try { localStorage.removeItem(UPLOAD_LOCAL_KEY); } catch (_) { /* ignore */ }
+            }
+          }
+        }
+        return records
+          .filter((record) => record && record.uid && record.status !== "done" && record.status !== "canceled")
+          .sort((left, right) => (Number(left.order) || 0) - (Number(right.order) || 0));
+      }
+
+      function queueUploadBlob(entry) {
+        if (!entry || !entry.file || entry.hasBlob || entry.blobSaving) return;
+        if (entry.status === "done" || entry.status === "skipped" || entry.status === "canceled") return;
+        if (entry.size > UPLOAD_MAX_FILE_BLOB) return;
+        if (state.uploadStorageMode === "local") return;
+        if (state.uploadPersistedBytes + entry.size > state.uploadBlobBudget) return;
+        entry.blobSaving = true;
+        state.uploadBlobChain = state.uploadBlobChain.then(async () => {
+          try {
+            if (entry.status === "done" || entry.status === "skipped" || entry.status === "canceled") return;
+            if (state.uploadPersistedBytes + entry.size > state.uploadBlobBudget) return;
+            const db = await openUploadDb();
+            if (!db) return;
+            await idbPut(UPLOAD_STORE_BLOBS, { uid: entry.uid, blob: entry.file, savedAt: Date.now() });
+            if (entry.status === "done" || entry.status === "skipped" || entry.status === "canceled") {
+              await idbDelete(UPLOAD_STORE_BLOBS, entry.uid);
+              return;
+            }
+            entry.hasBlob = true;
+            state.uploadPersistedBytes += entry.size;
+            await persistEntryNow(entry);
+            updateUploadSummary();
+          } catch (_) {
+            entry.hasBlob = false;
+          } finally {
+            entry.blobSaving = false;
+          }
+        });
+      }
+
+      async function loadUploadBlob(entry) {
+        if (!entry || !entry.hasBlob) return null;
+        const record = await idbGet(UPLOAD_STORE_BLOBS, entry.uid);
+        if (!record || !record.blob || Number(record.blob.size) !== Number(entry.size)) {
+          if (entry.hasBlob) {
+            state.uploadPersistedBytes = Math.max(0, state.uploadPersistedBytes - (Number(entry.size) || 0));
+          }
+          entry.hasBlob = false;
+          idbDelete(UPLOAD_STORE_BLOBS, entry.uid).catch(() => {});
+          return null;
+        }
+        const blob = record.blob;
+        try {
+          return new File([blob], entry.name, {
+            type: entry.type || blob.type || "application/octet-stream",
+            lastModified: Number(entry.lastModified) || Date.now(),
+          });
+        } catch (_) {
+          return blob;
+        }
+      }
+
+      async function cleanupUploadStore() {
+        const db = await openUploadDb();
+        if (!db) return;
+        try {
+          // Only remove blob records with no metadata entry at all. Anything
+          // still in the entry store may belong to another live tab, so it is
+          // never deleted from here.
+          const entryKeys = new Set(await idbGetAllKeys(UPLOAD_STORE_ENTRIES));
+          const staleBlobs = (await idbGetAllKeys(UPLOAD_STORE_BLOBS))
+            .filter((key) => !entryKeys.has(key));
+          if (!staleBlobs.length) return;
+          await new Promise((resolve) => {
+            const tx = db.transaction(UPLOAD_STORE_BLOBS, "readwrite");
+            const blobs = tx.objectStore(UPLOAD_STORE_BLOBS);
+            staleBlobs.forEach((key) => blobs.delete(key));
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => resolve();
+            tx.onabort = () => resolve();
+          });
+        } catch (_) { /* best effort */ }
+      }
+
+      async function restoreUploads() {
+        if (state.uploadRestoreStarted) return;
+        state.uploadRestoreStarted = true;
+        let records = [];
+        let loadFailed = false;
+        try {
+          records = await loadPersistedUploads();
+        } catch (_) {
+          records = [];
+          loadFailed = true;
+        }
+        if (loadFailed) {
+          // Do not leave a saved queue invisible because storage was briefly
+          // busy during startup. Retry instead of marking the restore done.
+          state.uploadRestoreStarted = false;
+          updateUploadSummary();
+          if (state.authenticated) {
+            window.setTimeout(() => {
+              if (state.authenticated) restoreUploads();
+            }, 5000);
+          }
+          return;
+        }
+        let nextOrder = 0;
+        const restored = [];
+        records.forEach((record) => {
+          let order = Number(record.order) || 0;
+          if (order <= 0) {
+            nextOrder += 1;
+            order = nextOrder;
+          } else {
+            nextOrder = Math.max(nextOrder, order);
+          }
+          const entry = {
+            uid: String(record.uid),
+            order,
+            file: null,
+            name: String(record.name || "file"),
+            relativePath: String(record.relativePath || record.name || "file"),
+            size: Number(record.size) || 0,
+            type: String(record.type || "application/octet-stream"),
+            lastModified: Number(record.lastModified) || 0,
+            parentId: String(record.parentId || ""),
+            status: String(record.status || "queued"),
+            progress: Math.max(0, Math.min(100, Number(record.progress) || 0)),
+            received: Math.max(0, Number(record.received) || 0),
+            uploadId: String(record.uploadId || ""),
+            uploadToken: String(record.uploadToken || ""),
+            chunkSize: Number(record.chunkSize) || 0,
+            maxChunkSize: Number(record.maxChunkSize) || UPLOAD_CHUNK_MAX,
+            hasBlob: Boolean(record.hasBlob),
+            blobSaving: false,
+            controller: null,
+            cancelRequested: false,
+            node: null,
+            detail: String(record.detail || "Saved upload"),
+            errorCode: String(record.errorCode || ""),
+            skipChecked: Boolean(record.skipChecked),
+            createdAt: Number(record.createdAt) || Date.now(),
+            updatedAt: Number(record.updatedAt) || Date.now(),
+          };
+          if (entry.status === "skipped") {
+            entry.file = null;
+            entry.progress = 100;
+            entry.received = Number(entry.size) || 0;
+            entry.detail = entry.detail || "Already in Drive — skipped";
+            entry.skipChecked = true;
+          } else if (entry.status === "checking") {
+            entry.status = entry.hasBlob ? "queued" : "needs-file";
+            entry.detail = entry.hasBlob ? "Queued" : "Re-select this file to resume";
+          } else if (!entry.hasBlob) {
+            entry.status = "needs-file";
+            entry.detail = "Re-select this file to resume";
+          } else if (entry.status === "uploading" || entry.status === "needs-file") {
+            entry.status = "queued";
+            entry.detail = "Resuming…";
+          }
+          if (entry.status === "canceled" || entry.status === "done") return;
+          restored.push(entry);
+        });
+        const existing = new Set(state.uploads.map((entry) => entry.uid));
+        restored.forEach((entry) => {
+          if (existing.has(entry.uid)) return;
+          state.uploads.push(entry);
+          existing.add(entry.uid);
+        });
+        // A tab can die between writing the blob and writing the hasBlob flag.
+        // If the blob is there and the size matches, resume instead of asking
+        // the user to pick that file again.
+        const orphanCandidates = state.uploads.filter((entry) =>
+          !entry.hasBlob && entry.status === "needs-file");
+        if (orphanCandidates.length) {
+          try {
+            const blobKeys = new Set(await idbGetAllKeys(UPLOAD_STORE_BLOBS));
+            for (const entry of orphanCandidates) {
+              if (!blobKeys.has(entry.uid)) continue;
+              const record = await idbGet(UPLOAD_STORE_BLOBS, entry.uid);
+              if (!record || !record.blob || Number(record.blob.size) !== Number(entry.size)) {
+                if (record) idbDelete(UPLOAD_STORE_BLOBS, entry.uid).catch(() => {});
+                continue;
+              }
+              entry.hasBlob = true;
+              entry.status = "queued";
+              entry.detail = "Resuming…";
+              entry.updatedAt = Date.now();
+              persistEntryNow(entry).catch(() => {});
+            }
+          } catch (_) { /* storage may be unavailable */ }
+        }
+        state.uploadOrder = Math.max(state.uploadOrder, nextOrder);
+        state.uploadPersistedBytes = 0;
+        state.uploads.forEach((entry) => {
+          if (entry.hasBlob) state.uploadPersistedBytes += Number(entry.size) || 0;
+        });
+        rebuildUploadQueue();
+        state.uploadRestored = true;
+        cleanupUploadStore().catch(() => {});
+        if (!state.uploads.length) {
+          updateUploadSummary();
+          return;
+        }
+        renderUploads();
+        if (state.authenticated) show(els.uploadTray);
+        hide(els.uploadFab);
+        updateUploadSummary();
+        const needsFile = state.uploads.filter((entry) => entry.status === "needs-file").length;
+        const queued = state.uploads.filter((entry) => entry.status === "queued").length;
+        if (state.uploads.length && state.authenticated) {
+          toast(
+            `${formatUploadCount(state.uploads.length)} restored${needsFile ? `; ${needsFile} need re-selection` : ""}.`,
+            queued ? "success" : "info",
+            7000,
+          );
+        }
+        pumpUploads();
+        requestUploadWakeLock();
+      }
+
+      function initUploadLeadership() {
+        if (!state.authenticated) return;
+        if (state.uploadLeaderKnown || state.uploadLeaderPending) {
+          if (state.uploadLeaderKnown && state.uploadLeader) {
+            restoreUploads();
+            pumpUploads();
+          }
+          return;
+        }
+        if (!state.uploadTabId) state.uploadTabId = newUploadUid();
+        state.uploadLeaderPending = true;
+        if (navigator.locks && typeof navigator.locks.request === "function") {
+          try {
+            navigator.locks.request(UPLOAD_LEADER_LOCK, { mode: "exclusive", ifAvailable: true }, (lock) => {
+              if (!lock) {
+                navigator.locks.request(UPLOAD_LEADER_LOCK, { mode: "exclusive" }, (held) => {
+                  if (!held) {
+                    state.uploadLeaderPending = false;
+                    state.uploadLeaderKnown = true;
+                    state.uploadLeader = false;
+                    updateUploadSummary();
+                    return;
+                  }
+                  becomeUploadLeader();
+                  return new Promise((resolve) => { state.uploadLeaderRelease = resolve; });
+                }).catch(() => {
+                  state.uploadLeaderPending = false;
+                  state.uploadLeaderKnown = true;
+                  state.uploadLeader = false;
+                  updateUploadSummary();
+                });
+                return;
+              }
+              becomeUploadLeader();
+              return new Promise((resolve) => { state.uploadLeaderRelease = resolve; });
+            }).catch(() => {
+              state.uploadLeaderPending = false;
+              state.uploadLeaderKnown = true;
+              state.uploadLeader = true;
+              onUploadLeadership();
+            });
+          } catch (_) {
+            state.uploadLeaderPending = false;
+            state.uploadLeaderKnown = true;
+            state.uploadLeader = true;
+            onUploadLeadership();
+          }
+          return;
+        }
+        startUploadLeaseFallback();
+      }
+
+      function becomeUploadLeader() {
+        state.uploadLeaderPending = false;
+        state.uploadLeaderKnown = true;
+        state.uploadLeader = true;
+        onUploadLeadership();
+      }
+
+      function onUploadLeadership() {
+        if (!state.authenticated) {
+          updateUploadSummary();
+          return;
+        }
+        restoreUploads();
+        pumpUploads();
+        updateUploadSummary();
+      }
+
+      function startUploadLeaseFallback() {
+        const tick = () => {
+          const now = Date.now();
+          let lease = null;
+          try {
+            lease = JSON.parse(localStorage.getItem(UPLOAD_LEADER_KEY) || "null");
+          } catch (_) {
+            lease = null;
+          }
+          const mine = lease && lease.id === state.uploadTabId;
+          if (!lease || !Number(lease.exp) || Number(lease.exp) <= now || mine) {
+            try {
+              localStorage.setItem(UPLOAD_LEADER_KEY, JSON.stringify({
+                id: state.uploadTabId,
+                exp: now + UPLOAD_LEADER_MS,
+              }));
+            } catch (_) { /* ignore */ }
+            const wasLeader = state.uploadLeader;
+            state.uploadLeader = true;
+            state.uploadLeaderKnown = true;
+            state.uploadLeaderPending = false;
+            if (!wasLeader) onUploadLeadership();
+          } else {
+            state.uploadLeader = false;
+            state.uploadLeaderKnown = true;
+            state.uploadLeaderPending = false;
+          }
+          updateUploadSummary();
+        };
+        tick();
+        if (state.uploadLeaderTimer) window.clearInterval(state.uploadLeaderTimer);
+        state.uploadLeaderTimer = window.setInterval(tick, 5000);
+      }
+
+      function releaseUploadLeadership() {
+        if (state.uploadLeaderRelease) {
+          const release = state.uploadLeaderRelease;
+          state.uploadLeaderRelease = null;
+          try { release(); } catch (_) { /* ignore */ }
+        }
+        if (state.uploadLeaderTimer) {
+          window.clearInterval(state.uploadLeaderTimer);
+          state.uploadLeaderTimer = 0;
+        }
+        try {
+          const lease = JSON.parse(localStorage.getItem(UPLOAD_LEADER_KEY) || "null");
+          if (lease && lease.id === state.uploadTabId) localStorage.removeItem(UPLOAD_LEADER_KEY);
+        } catch (_) { /* ignore */ }
+        state.uploadLeader = false;
+        state.uploadLeaderKnown = false;
+        state.uploadLeaderPending = false;
+        updateUploadSummary();
       }
 
       function scheduleListingRefresh() {
@@ -2875,85 +4899,26 @@
         }, 45000);
       }
 
+      function uploadsActive() {
+        return state.uploads.some((entry) =>
+          entry.status === "checking" || entry.status === "uploading" || entry.status === "queued");
+      }
+
+      function startSessionKeepAlive() {
+        window.clearInterval(sessionKeepAliveTimer);
+        // Long queues outlive one session TTL. Renew the sliding session while
+        // uploads are still pending so the queue is not paused at hour eight.
+        sessionKeepAliveTimer = window.setInterval(() => {
+          if (!state.authenticated || !uploadsActive()) return;
+          refreshSession().catch(() => {});
+        }, 20 * 60 * 1000);
+      }
+
       function refreshEverything(force = true) {
         if (!state.authenticated) return;
         if (state.search) runSearch(state.search);
         else loadFolder(state.currentFolderId, { silent: true });
         loadTelemetry(force);
-      }
-
-      function updateUploadNode(entry) {
-        const node = entry.node;
-        if (!node) return;
-        node.classList.toggle("is-done", entry.status === "done");
-        node.classList.toggle("is-failed", entry.status === "failed");
-        node.classList.toggle("is-canceled", entry.status === "canceled");
-        setText(node.querySelector(".upload-name"), entry.name);
-        const pct = entry.status === "done" ? 100 : Math.max(0, Math.min(100, entry.progress || 0));
-        setText(node.querySelector(".upload-pct"), `${pct}%`);
-        const bar = node.querySelector("progress");
-        if (bar) bar.value = pct;
-        setText(node.querySelector(".upload-detail"), entry.detail || "");
-        const cancel = node.querySelector(".upload-cancel");
-        if (cancel) {
-          const finished = ["done", "failed", "canceled"].includes(entry.status);
-          cancel.hidden = finished;
-          cancel.disabled = finished;
-        }
-      }
-
-      function renderUploads() {
-        els.uploadList.replaceChildren();
-        state.uploads.forEach((entry) => {
-          const node = els.tplUpload.content.firstElementChild.cloneNode(true);
-          node.dataset.uid = entry.uid;
-          entry.node = node;
-          const cancel = node.querySelector(".upload-cancel");
-          if (cancel) cancel.addEventListener("click", () => cancelUpload(entry));
-          els.uploadList.append(node);
-          updateUploadNode(entry);
-        });
-        updateUploadTitle();
-      }
-
-      function updateUploadTitle() {
-        const total = state.uploads.length;
-        if (!total) {
-          hide(els.uploadTray);
-          return;
-        }
-        const active = state.uploads.filter((entry) => entry.status === "uploading" || entry.status === "queued").length;
-        const done = state.uploads.filter((entry) => entry.status === "done").length;
-        show(els.uploadTray);
-        setText(els.uploadTitle, active ? `Uploading ${done}/${total}` : `Uploads · ${done}/${total} done`);
-      }
-
-      function maybeFinishUploads() {
-        const active = state.uploads.some((entry) => entry.status === "uploading" || entry.status === "queued");
-        if (active) {
-          batchToastShown = false;
-          return;
-        }
-        if (!state.uploads.length || batchToastShown) return;
-        batchToastShown = true;
-        const done = state.uploads.filter((entry) => entry.status === "done").length;
-        const failed = state.uploads.filter((entry) => entry.status === "failed").length;
-        const canceled = state.uploads.filter((entry) => entry.status === "canceled").length;
-        if (!done && !failed && !canceled) return;
-        const extras = [];
-        if (failed) extras.push(`${failed} failed`);
-        if (canceled) extras.push(`${canceled} canceled`);
-        toast(
-          `${done} upload${done === 1 ? "" : "s"} complete${extras.length ? `, ${extras.join(", ")}` : ""}.`,
-          failed ? "error" : "success",
-          5200,
-        );
-      }
-
-      function clearFinishedUploads() {
-        state.uploads = state.uploads.filter((entry) => !["done", "failed", "canceled"].includes(entry.status));
-        renderUploads();
-        if (!state.uploads.length) hide(els.uploadTray);
       }
 
       let dragDepth = 0;
@@ -3087,6 +5052,11 @@
       }
 
       async function handleLogout() {
+        const hasUploads = state.uploads.length > 0;
+        if (hasUploads && !window.confirm("Sign out and clear the saved upload queue?")) return;
+        pauseUploads("logout", "");
+        if (hasUploads) await clearAllUploads();
+        releaseUploadLeadership();
         try {
           await api("/logout", { method: "POST" });
         } catch (_) { /* clear the local state regardless */ }
@@ -3099,11 +5069,6 @@
         state.rootId = null;
         state.nextPageToken = null;
         state.search = "";
-        state.uploads = [];
-        state.uploadQueue = [];
-        state.activeUploads = 0;
-        els.uploadList.replaceChildren();
-        hide(els.uploadTray);
         showLogin();
         toast("Signed out.", "success");
       }
@@ -3169,7 +5134,35 @@
         els.telemetryDetails.addEventListener("click", openTelemetryDialog);
         els.telemetryDialogRefresh.addEventListener("click", () => refreshEverything(true));
         els.uploadClear.addEventListener("click", clearFinishedUploads);
-        els.uploadClose.addEventListener("click", () => hide(els.uploadTray));
+        els.uploadClose.addEventListener("click", () => {
+          hide(els.uploadTray);
+          updateUploadFab();
+        });
+        if (els.uploadFab) els.uploadFab.addEventListener("click", () => {
+          show(els.uploadTray);
+          renderUploads();
+          updateUploadFab();
+        });
+        if (els.uploadResumeFiles) els.uploadResumeFiles.addEventListener("click", () => {
+          els.uploadResumeFilesInput.click();
+        });
+        if (els.uploadResumeFolder) els.uploadResumeFolder.addEventListener("click", () => {
+          els.uploadResumeFolderInput.click();
+        });
+        if (els.uploadRetry) els.uploadRetry.addEventListener("click", retryFailedUploads);
+        if (els.uploadCancelQueued) els.uploadCancelQueued.addEventListener("click", cancelQueuedUploads);
+        if (els.uploadMore) els.uploadMore.addEventListener("click", () => {
+          state.uploadRenderLimit = (state.uploadRenderLimit || UPLOAD_RENDER_DEFAULT) + UPLOAD_RENDER_STEP;
+          renderUploads();
+        });
+        if (els.uploadResumeFilesInput) els.uploadResumeFilesInput.addEventListener("change", () => {
+          reselectUploads(els.uploadResumeFilesInput.files);
+          els.uploadResumeFilesInput.value = "";
+        });
+        if (els.uploadResumeFolderInput) els.uploadResumeFolderInput.addEventListener("change", () => {
+          reselectUploads(els.uploadResumeFolderInput.files);
+          els.uploadResumeFolderInput.value = "";
+        });
         els.searchInput.addEventListener("input", onSearchInput);
         els.searchInput.addEventListener("keydown", (event) => {
           if (event.key === "Enter") {
@@ -3197,17 +5190,53 @@
         window.addEventListener("dragover", onDragOver);
         window.addEventListener("dragleave", onDragLeave);
         window.addEventListener("drop", onDrop);
-        window.addEventListener("online", () => updateStatus(state.items.length ? `${state.items.length} items` : "Online"));
-        window.addEventListener("offline", () => updateStatus("Offline"));
+        window.addEventListener("online", () => {
+          updateStatus(state.items.length ? `${state.items.length} items` : "Online");
+          if (state.uploadPaused === "offline") resumeUploads("offline");
+          else pumpUploads();
+        });
+        window.addEventListener("offline", () => {
+          updateStatus("Offline");
+          pauseUploads("offline", "Offline — uploads will resume when the connection returns.");
+        });
+        window.addEventListener("beforeunload", (event) => {
+          if (state.uploads.some((entry) =>
+            entry.status === "checking" || entry.status === "uploading" || entry.status === "queued")) {
+            persistLocalQueue();
+            flushUploadPersistence();
+            event.preventDefault();
+            event.returnValue = "";
+          }
+        });
+        window.addEventListener("pagehide", () => {
+          persistLocalQueue();
+          flushUploadPersistence();
+          releaseUploadWakeLock();
+        });
         document.addEventListener("click", (event) => {
           if (!downloadMenuOpen()) return;
           if (els.downloadMenu && els.downloadMenu.contains(event.target)) return;
           closeDownloadMenu();
         });
         document.addEventListener("visibilitychange", () => {
-          if (document.hidden || !state.authenticated || state.loading) return;
+          if (document.hidden) {
+            flushUploadPersistence();
+            releaseUploadWakeLock();
+            return;
+          }
+          if (state.uploadPaused === "offline" && navigator.onLine) resumeUploads("offline");
+          requestUploadWakeLock();
+          if (uploadsActive()) refreshSession().catch(() => {});
+          pumpUploads();
+          if (!state.authenticated || state.loading) return;
           loadFolder(state.currentFolderId, { silent: true });
           loadTelemetry();
+        });
+        window.addEventListener("pageshow", (event) => {
+          if (!event.persisted) return;
+          if (state.uploadPaused === "offline" && navigator.onLine) resumeUploads("offline");
+          requestUploadWakeLock();
+          pumpUploads();
         });
         document.addEventListener("keydown", (event) => {
           if (event.key === "Escape" && downloadMenuOpen()) {
