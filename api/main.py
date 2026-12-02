@@ -112,13 +112,20 @@ GITHUB_CACHE_TTL = 3 * 24 * 60 * 60
 GITHUB_TIMEOUT = 8.0
 GITHUB_ALLOWED_ORIGINS = ("https://zacode123.vercel.app", "https://zahidarman.vercel.app")
 MAX_UPLOAD_BYTES = max(1, _env_int("MAX_UPLOAD_BYTES", 5 * 1024 * 1024 * 1024))
-CHUNK_SIZE = 2 * 1024 * 1024
+# Google resumable chunks must be a multiple of 256 KiB. Start at 1 MiB and
+# let the client grow to 4 MiB while the link is healthy; this is still below
+# the request-body ceiling of the serverless platform.
+CHUNK_SIZE = 1024 * 1024
+MAX_CHUNK_SIZE = 4 * 1024 * 1024
 ZIP_MAX_SELECTION = 100
 ZIP_MAX_FILES = 2000
 ZIP_MAX_DEPTH = 32
 ZIP_MAX_BYTES = 250 * 1024 * 1024
 SESSION_TTL = 8 * 60 * 60
-UPLOAD_TTL = 60 * 60
+# Google keeps resumable upload sessions for about a week. Give the signed
+# client token a little less so a stale token is renewed before Google drops it.
+UPLOAD_TTL = 6 * 24 * 60 * 60
+PREFLIGHT_MAX_ITEMS = 5000
 LOGIN_LOCK_BASE = 5 * 60
 LOGIN_LOCK_STEP = 3
 LOGIN_LOCK_MAX = 24 * 60 * 60
@@ -131,6 +138,8 @@ TELEMETRY_TIME_BUDGET = 20.0
 SESSION_COOKIE = "dd_session"
 CSRF_COOKIE = "dd_csrf"
 UPLOAD_COOKIE_PREFIX = "dd_up_"
+UPLOAD_TOKEN_HEADER = "x-upload-token"
+UPLOAD_APP_PROP = "ddClientId"
 
 DRIVE_API = "https://www.googleapis.com/drive/v3"
 UPLOAD_API = "https://www.googleapis.com/upload/drive/v3"
@@ -145,6 +154,7 @@ IMAGE_MIMES = {
 }
 FILE_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,220}$")
 UPLOAD_ID_RE = re.compile(r"^[A-Za-z0-9_-]{16,64}$")
+UPLOAD_CLIENT_RE = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
 MIME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9!#$&^_.+\-]{0,126}/[A-Za-z0-9][A-Za-z0-9!#$&^_.+\-]{0,126}$")
 
 INDEX_PATH = Path(__file__).resolve().with_name("index.html")
@@ -567,14 +577,6 @@ def set_auth_cookies(response: Any, session_token: str, csrf: str) -> None:
 def clear_auth_cookies(response: Any) -> None:
     response.delete_cookie(SESSION_COOKIE, path="/", secure=COOKIE_SECURE, httponly=True, samesite="strict")
     response.delete_cookie(CSRF_COOKIE, path="/", secure=COOKIE_SECURE, httponly=False, samesite="strict")
-
-
-def set_upload_cookie(response: Any, upload_id: str, token: str) -> None:
-    response.set_cookie(UPLOAD_COOKIE_PREFIX + upload_id, token, max_age=UPLOAD_TTL, path="/api/uploads", secure=COOKIE_SECURE, httponly=True, samesite="strict")
-
-
-def clear_upload_cookie(response: Any, upload_id: str) -> None:
-    response.delete_cookie(UPLOAD_COOKIE_PREFIX + upload_id, path="/api/uploads", secure=COOKIE_SECURE, httponly=True, samesite="strict")
 
 
 def new_csrf() -> str:
@@ -1253,6 +1255,14 @@ async def api_session(request: Request):
     if payload:
         csrf = str(payload.get("csrf") or "")
         response = json_response({"authenticated": True, "username": APP_USERNAME})
+        # Sliding session: a long upload queue can easily outlive one TTL.
+        # Renew only while the existing signed session is still valid.
+        renewed = issue_token({
+            "sub": APP_USERNAME,
+            "csrf": csrf,
+            "jti": str(payload.get("jti") or secrets.token_urlsafe(12)),
+        }, SESSION_TTL)
+        response.set_cookie(SESSION_COOKIE, renewed, max_age=SESSION_TTL, path="/", secure=COOKIE_SECURE, httponly=True, samesite="strict")
         if csrf and request.cookies.get(CSRF_COOKIE) != csrf:
             response.set_cookie(CSRF_COOKIE, csrf, max_age=SESSION_TTL, path="/", secure=COOKIE_SECURE, httponly=False, samesite="strict")
         return response
@@ -1809,15 +1819,184 @@ def _safe_upload_url(value: Any) -> str:
     return value
 
 
+def _received_offset(headers: dict[str, str]) -> int | None:
+    raw = headers.get("range") or headers.get("Range") or ""
+    match = re.fullmatch(r"bytes=0-(\d+)", raw.strip())
+    return int(match.group(1)) + 1 if match else None
+
+
+def _sanitize_client_id(value: Any) -> str:
+    if value is None or value == "":
+        return ""
+    if not isinstance(value, str) or not UPLOAD_CLIENT_RE.fullmatch(value):
+        raise AppError(400, "bad_upload", "Invalid upload client id.")
+    return value
+
+
+async def _find_uploaded_file(client_id: str) -> dict[str, Any] | None:
+    """Return a completed file previously created for this client upload id.
+
+    A dropped response can leave Google with a finished file while the browser
+    still thinks the upload failed. The app property makes that retry
+    idempotent instead of creating a duplicate file.
+    """
+    if not client_id:
+        return None
+    try:
+        query = (
+            f"appProperties has {{ key='{UPLOAD_APP_PROP}' and value='{_escape_query(client_id)}' }}"
+            " and trashed = false"
+        )
+        data = await google_json("GET", "/files", params={
+            "q": query,
+            "fields": f"files({FILE_META_FIELDS})",
+            "pageSize": 1,
+            "orderBy": "createdTime",
+            "supportsAllDrives": "true",
+            "includeItemsFromAllDrives": "true",
+        })
+        files = data.get("files") if isinstance(data, dict) else None
+        if isinstance(files, list) and files:
+            return map_item(files[0])
+    except Exception:
+        log.warning("Could not check for an already-completed upload", exc_info=True)
+    return None
+
+
+async def _recover_completed_upload(payload: dict[str, Any]) -> dict[str, Any] | None:
+    return await _find_uploaded_file(str(payload.get("cid") or ""))
+
+
+def _metadata_size(meta: dict[str, Any]) -> int | None:
+    try:
+        value = meta.get("size")
+        return int(value) if value is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
+async def _find_existing_file(parent_id: str, name: str, size: int) -> dict[str, Any] | None:
+    """Find an identical live file in one folder (same name and byte size).
+
+    A same-name file with a different size is a changed file, not a duplicate,
+    so it is allowed to upload instead of silently losing an update.
+    """
+    query = (
+        f"name = '{_escape_query(name)}' and '{parent_id}' in parents"
+        " and trashed = false"
+    )
+    data = await google_json("GET", "/files", params={
+        "q": query,
+        "fields": f"files({FILE_META_FIELDS})",
+        "pageSize": 20,
+        "orderBy": "createdTime",
+        "supportsAllDrives": "true",
+        "includeItemsFromAllDrives": "true",
+    })
+    for meta in data.get("files") or []:
+        if not isinstance(meta, dict) or meta.get("mimeType") == FOLDER_MIME:
+            continue
+        if _metadata_size(meta) == size:
+            return map_item(meta)
+    return None
+
+
+async def _folder_child_index(folder_id: str, cache: dict[str, tuple[dict[str, str], dict[tuple[str, int], dict[str, Any]]]]):
+    if folder_id in cache:
+        return cache[folder_id]
+    folders: dict[str, str] = {}
+    files: dict[tuple[str, int], dict[str, Any]] = {}
+    for meta in await _list_children(folder_id):
+        if not isinstance(meta, dict):
+            continue
+        name = str(meta.get("name") or "")
+        if not name:
+            continue
+        if meta.get("mimeType") == FOLDER_MIME:
+            try:
+                folders.setdefault(name, validate_file_id(meta.get("id")))
+            except AppError:
+                continue
+            continue
+        size = _metadata_size(meta)
+        if size is None:
+            continue
+        files.setdefault((name, size), meta)
+    index = (folders, files)
+    cache[folder_id] = index
+    return index
+
+
+async def _resolve_existing_folder(parent_id: str, segments: list[str], cache: dict[str, Any]) -> str | None:
+    current = parent_id
+    for segment in segments:
+        folders, _ = await _folder_child_index(current, cache)
+        next_id = folders.get(segment)
+        if not next_id:
+            return None
+        current = next_id
+    return current
+
+
 def _upload_payload(request: Request, upload_id: str) -> dict[str, Any]:
     if not UPLOAD_ID_RE.fullmatch(upload_id):
         raise AppError(400, "bad_upload", "Invalid upload id.")
-    token = request.cookies.get(UPLOAD_COOKIE_PREFIX + upload_id)
+    # New clients hold the signed token themselves. The cookie fallback keeps
+    # an upload from an old cached page alive during a deploy.
+    token = request.headers.get(UPLOAD_TOKEN_HEADER) or request.cookies.get(UPLOAD_COOKIE_PREFIX + upload_id)
     payload = verify_token(token)
     if not payload or payload.get("kind") != "upload" or payload.get("sub") != APP_USERNAME:
         raise AppError(410, "upload_expired", "This upload session has expired. Start the upload again.")
+    if payload.get("id") != upload_id:
+        raise AppError(410, "upload_expired", "This upload session has expired. Start the upload again.")
     _safe_upload_url(payload.get("u"))
     return payload
+
+
+@app.post("/api/uploads/preflight")
+async def api_upload_preflight(request: Request):
+    session = require_session(request)
+    require_csrf(request, session)
+    # Preflight carries a whole folder batch, so it must not use the default
+    # 64 KiB JSON cap. 4 MiB still sits below the serverless request ceiling.
+    data = await read_json(request, 4 * 1024 * 1024)
+    parent_id = data.get("parent_id") or await get_root_id()
+    parent_id = validate_file_id(parent_id)
+    await assert_in_root(parent_id, allow_root=True, expected_folder=True)
+    items = data.get("items")
+    if not isinstance(items, list):
+        raise AppError(400, "bad_items", "A list of files is required.")
+    if len(items) > PREFLIGHT_MAX_ITEMS:
+        raise AppError(400, "too_many_items", f"Check at most {PREFLIGHT_MAX_ITEMS} files at a time.")
+    cache: dict[str, Any] = {}
+    skips: list[dict[str, Any]] = []
+    for index, item in enumerate(items):
+        if not isinstance(item, dict):
+            continue
+        relative_path = item.get("relative_path")
+        name = item.get("name")
+        if not isinstance(name, str) or not name:
+            name = str(relative_path or "").replace("\\", "/").rsplit("/", 1)[-1]
+        try:
+            name = sanitize_name(name)
+            size = item.get("size")
+            if isinstance(size, bool) or not isinstance(size, int) or size < 0 or size > MAX_UPLOAD_BYTES:
+                continue
+            segments = parse_relative_path(relative_path, name)
+        except AppError:
+            continue
+        target = await _resolve_existing_folder(parent_id, segments, cache)
+        if target is None:
+            continue
+        _, files = await _folder_child_index(target, cache)
+        existing = files.get((name, size))
+        if existing:
+            skips.append({"index": index, "item": map_item(existing)})
+    return json_response({
+        "checked": len(items),
+        "skipped": len(skips),
+        "skips": skips,
+    })
 
 
 @app.post("/api/uploads/init")
@@ -1830,19 +2009,34 @@ async def api_upload_init(request: Request):
     await assert_in_root(parent_id, allow_root=True, expected_folder=True)
     name = sanitize_name(data.get("name"))
     mime = sanitize_mime(data.get("mime_type"))
+    client_id = _sanitize_client_id(data.get("client_id"))
+    recover = bool(data.get("recover"))
     size = data.get("size")
     if isinstance(size, bool) or not isinstance(size, int) or size < 0 or size > MAX_UPLOAD_BYTES:
         raise AppError(413, "upload_too_large", "That file is too large or has an invalid size.")
+    if recover and client_id:
+        existing = await _find_uploaded_file(client_id)
+        if existing:
+            return json_response({"done": True, "item": existing}, status=201)
     folder_id = parent_id
     for segment in parse_relative_path(data.get("relative_path"), name):
         folder_id = await get_or_create_folder(folder_id, segment)
+    skip_existing = data.get("skip_existing", True) is not False
+    if skip_existing and not recover:
+        existing = await _find_existing_file(folder_id, name, size)
+        if existing:
+            return json_response({"done": True, "skipped": True, "item": existing}, status=201)
+    app_properties = {UPLOAD_APP_PROP: client_id} if client_id else None
     if size == 0:
-        created = await google_json("POST", "/files", params={"fields": FILE_META_FIELDS, "supportsAllDrives": "true"}, body={
-            "name": name, "mimeType": mime, "parents": [folder_id],
-        })
+        body = {"name": name, "mimeType": mime, "parents": [folder_id]}
+        if app_properties:
+            body["appProperties"] = app_properties
+        created = await google_json("POST", "/files", params={"fields": FILE_META_FIELDS, "supportsAllDrives": "true"}, body=body)
         _invalidate_telemetry()
         return json_response({"done": True, "item": map_item(created)}, status=201)
     metadata = {"name": name, "mimeType": mime, "parents": [folder_id]}
+    if app_properties:
+        metadata["appProperties"] = app_properties
     upload_url = f"{UPLOAD_API}/files?uploadType=resumable&supportsAllDrives=true&fields={urllib.parse.quote(FILE_META_FIELDS, safe='')}"
     status, response_headers, raw = await google_request(
         "POST", upload_url,
@@ -1860,11 +2054,18 @@ async def api_upload_init(request: Request):
     location = _safe_upload_url(response_headers.get("location"))
     upload_id = secrets.token_urlsafe(18)
     token = issue_token({
-        "kind": "upload", "u": location, "s": size, "n": name, "f": folder_id, "sub": APP_USERNAME,
+        "kind": "upload", "id": upload_id, "u": location, "s": size, "n": name,
+        "f": folder_id, "cid": client_id, "sub": APP_USERNAME,
     }, UPLOAD_TTL)
-    response = json_response({"done": False, "upload_id": upload_id, "chunk_size": CHUNK_SIZE, "total": size})
-    set_upload_cookie(response, upload_id, token)
-    return response
+    return json_response({
+        "done": False,
+        "upload_id": upload_id,
+        "upload_token": token,
+        "chunk_size": CHUNK_SIZE,
+        "max_chunk_size": MAX_CHUNK_SIZE,
+        "total": size,
+        "expires_in": UPLOAD_TTL,
+    })
 
 
 @app.put("/api/uploads/{upload_id}/chunk")
@@ -1873,7 +2074,7 @@ async def api_upload_chunk(request: Request):
     require_csrf(request, session)
     upload_id = request.path_params.get("upload_id") or ""
     payload = _upload_payload(request, upload_id)
-    body = await read_body_limited(request, CHUNK_SIZE + 1024)
+    body = await read_body_limited(request, MAX_CHUNK_SIZE + 1024)
     content_range = request.headers.get("content-range") or ""
     match = re.fullmatch(r"bytes (\d+)-(\d+)/(\d+)", content_range)
     if not match:
@@ -1898,21 +2099,68 @@ async def api_upload_chunk(request: Request):
             created = json.loads(raw.decode("utf-8"))
         except Exception:
             created = {}
-        response = json_response({"done": True, "item": map_item(created)}, status=201)
-        clear_upload_cookie(response, upload_id)
         _invalidate_telemetry()
-        return response
+        return json_response({"done": True, "item": map_item(created)}, status=201)
     if status == 308:
-        received = 0
-        range_header = response_headers.get("range") or ""
-        range_match = re.fullmatch(r"bytes=0-(\d+)", range_header)
-        if range_match:
-            received = int(range_match.group(1)) + 1
-        return json_response({"done": False, "received": received, "total": total})
+        received = _received_offset(response_headers)
+        return json_response({
+            "done": False,
+            "received": received or 0,
+            "known": received is not None,
+            "total": total,
+        })
     if status in (404, 410):
-        response = json_response({"error": {"code": "upload_expired", "message": "This upload session expired. Start again."}}, status=410)
-        clear_upload_cookie(response, upload_id)
-        return response
+        existing = await _recover_completed_upload(payload)
+        if existing:
+            _invalidate_telemetry()
+            return json_response({"done": True, "item": existing}, status=201)
+        return json_response({"error": {"code": "upload_expired", "message": "This upload session expired. Start again."}}, status=410)
+    _raise_google_error(status, raw)
+
+
+@app.get("/api/uploads/{upload_id}/status")
+async def api_upload_status(request: Request):
+    """Ask Google how many bytes a resumable session already has.
+
+    This makes a lost chunk response safe: the browser can learn the true
+    offset instead of guessing, and a completed-but-unseen file is returned
+    so it is not uploaded twice.
+    """
+    require_session(request)
+    upload_id = request.path_params.get("upload_id") or ""
+    payload = _upload_payload(request, upload_id)
+    total = int(payload.get("s") or 0)
+    status, response_headers, raw = await google_request(
+        "PUT", str(payload.get("u")),
+        {
+            "Content-Length": "0",
+            "Content-Range": f"bytes */{total}",
+            "Accept": "application/json",
+        },
+        None,
+        30,
+    )
+    if status == 308:
+        received = _received_offset(response_headers)
+        return json_response({
+            "done": False,
+            "received": received or 0,
+            "known": received is not None,
+            "total": total,
+        })
+    if status in (200, 201):
+        try:
+            created = json.loads(raw.decode("utf-8"))
+        except Exception:
+            created = {}
+        _invalidate_telemetry()
+        return json_response({"done": True, "item": map_item(created)}, status=201)
+    if status in (404, 410):
+        existing = await _recover_completed_upload(payload)
+        if existing:
+            _invalidate_telemetry()
+            return json_response({"done": True, "item": existing}, status=201)
+        return json_response({"error": {"code": "upload_expired", "message": "This upload session expired. Start again."}}, status=410)
     _raise_google_error(status, raw)
 
 
@@ -1926,9 +2174,7 @@ async def api_upload_cancel(request: Request):
         await google_request("DELETE", str(payload.get("u")), {"Content-Length": "0"}, None, 20)
     except Exception:
         pass
-    response = json_response({"ok": True})
-    clear_upload_cookie(response, upload_id)
-    return response
+    return json_response({"ok": True})
 
 
 # ---------------------------------------------------------------------------
